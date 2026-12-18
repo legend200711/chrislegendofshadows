@@ -435,6 +435,8 @@ test("mobile: header nav (no hamburger), no horizontal overflow on any page, scr
   }
   await page.goto(BASE + "/");
   assert.equal(await page.locator("#menuBtn, #drawer").count(), 0, "no hamburger menu");
+  assert.equal(await page.locator("footer nav, footer a[target='_blank']").count(), 0, "footer has no page links or streaming chips");
+  assert.equal(await page.locator("footer button:has-text('Contact')").count(), 1, "footer keeps Contact");
   for (const href of ["index.html", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html"]) {
     const link = page.locator(`.nav-main a[href='${href}']`);
     assert.ok(await link.isVisible(), `${href} link visible on a phone`);
