@@ -7,7 +7,7 @@
  *  • Firebase-dependent modules load dynamically, so the site still renders if they fail. */
 import { h, $, $$, icon, toast, avatarSrc } from "./util.js";
 import { startFx } from "./fx.js";
-import { SOCIAL, ARTIST, TAWK_SRC } from "./config.js";
+import { ARTIST, TAWK_SRC } from "./config.js";
 
 const NAV = [
   { href: "index.html", label: "Home" },
@@ -66,9 +66,8 @@ function renderFooter() {
       h("div", { class: "footer-brand" },
         h("div", { class: "footer-title" }, "Stay Legendary"),
         h("p", { class: "muted small" }, "Cinematic dark-fantasy music forged in shadow and lightning.")),
-      h("nav", { class: "footer-links", "aria-label": "Footer" }, ...NAV.map(n => h("a", { href: n.href }, n.label))),
+      // Page links live in the header; streaming links are on Home, About and Music.
       h("div", { class: "footer-social" },
-        ...SOCIAL.map(s => h("a", { href: s.url, target: "_blank", rel: "noopener", class: "chip" }, s.label)),
         h("button", { class: "chip chip-accent", type: "button", onclick: openLiveChat }, "Contact"))),
     h("div", { class: "footer-base small muted row between center" }, h("span", {}, `© ${new Date().getFullYear()} ${ARTIST}. All rights reserved.`),
       h("a", { class: "founder-link", href: "login.html?next=music-library-admin.html", title: "Founder sign in", "aria-label": "Founder sign in" }, "☽")));
