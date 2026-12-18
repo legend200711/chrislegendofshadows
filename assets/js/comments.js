@@ -2,8 +2,8 @@
  * Ownership is enforced by the database rules: only the author can edit/delete their comment;
  * the Founder can delete any comment. The UI mirrors those rules (no buttons that would fail). */
 import { db, ref, query, orderByChild, limitToLast, onValue, update, remove, push, serverTimestamp } from "./firebase.js";
-import { onSession, session, displayName, isGuest, guestName, setGuestName, ensureGuest, reservedName } from "./auth.js";
-import { h, icon, timeAgo, toast, dialog, avatarSrc, spamCheck, isDenied } from "./util.js";
+import { onSession, session, displayName, isGuest, guestName, setGuestName, ensureGuest, reservedName, postErrorMessage } from "./auth.js";
+import { h, icon, timeAgo, toast, dialog, avatarSrc, spamCheck } from "./util.js";
 
 const MAX = 1000;
 
@@ -50,11 +50,8 @@ export function mountComments(root, { path = "comments", limit = 100 } = {}) {
         catch (err) { if (!ta.value) { ta.value = text; count.textContent = `${text.length} / ${MAX}`; } throw err; }
         msg.className = "form-msg success"; msg.textContent = "✦ Message received by the shadows.";
       } catch (err) {
-        console.warn(err);
         msg.className = "form-msg error";
-        msg.textContent = err?.banned ? "You can't post here right now."
-          : err?.code === "auth/operation-not-allowed" ? "Posting isn't switched on yet — please try again later."
-          : isDenied(err) ? "Please wait a few seconds between messages." : "Couldn't send. Check your connection and try again.";
+        msg.textContent = err?.banned ? "You can't post here right now." : postErrorMessage(err);
       } finally { btn.disabled = false; }
     } },
       guest
@@ -119,5 +116,5 @@ export async function report(type, path) {
       [`rateLimits/${session.user.uid}/report`]: serverTimestamp(),
     });
     toast("Report sent. Thank you.", "success");
-  } catch { toast("Couldn't send the report — try again in a few seconds.", "error"); }
+  } catch (err) { toast(postErrorMessage(err, { wait: "Couldn't send the report — try again in a few seconds." }), "error"); }
 }

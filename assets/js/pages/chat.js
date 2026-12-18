@@ -2,9 +2,9 @@
  * reporting, and Founder moderation (delete any, ban). All permissions enforced in firebase-rules.json. */
 import { db, ref, query, orderByChild, limitToLast, onValue, update, set, remove, push,
   serverTimestamp, onDisconnect } from "../firebase.js";
-import { onSession, session, displayName, isGuest, guestName, setGuestName, ensureGuest, reservedName } from "../auth.js";
+import { onSession, session, displayName, isGuest, guestName, setGuestName, ensureGuest, reservedName, postErrorMessage } from "../auth.js";
 import { report } from "../comments.js";
-import { h, icon, toast, dialog, avatarSrc, spamCheck, timeAgo, isDenied } from "../util.js";
+import { h, icon, toast, dialog, avatarSrc, spamCheck, timeAgo } from "../util.js";
 import { CHAT_ROOMS } from "../config.js";
 
 const MAX = 500;
@@ -109,9 +109,8 @@ export function init(main) {
       await write;
       lastSent = text;
     } catch (e) {
-      console.warn(e);
       if (!ta.value) ta.value = text;
-      toast(e?.code === "auth/operation-not-allowed" ? "Chat isn't switched on yet — please try again later." : isDenied(e) ? "Slow down — wait a moment between messages." : "Message failed to send. Check your connection.", "error");
+      toast(postErrorMessage(e, { wait: "Slow down — wait a moment between messages." }), "error");
     } finally { btn.disabled = false; ta.focus(); }
   }
 
@@ -162,11 +161,11 @@ export function init(main) {
   }
 
   async function react(key, id) {
-    try { await ensureGuest(); } catch { return toast("Couldn't react.", "error"); }
+    try { await ensureGuest(); } catch (e) { return toast(postErrorMessage(e), "error"); }
     if (session.banned) return;
     const r = ref(db, `rooms/${room}/reactions/${key}/${id}/${session.user.uid}`);
     const has = reactions[key]?.[id]?.[session.user.uid];
-    (has ? remove(r) : set(r, true)).catch(() => toast("Couldn't react.", "error"));
+    (has ? remove(r) : set(r, true)).catch(e => toast(postErrorMessage(e, { wait: "Couldn't react — try again." }), "error"));
   }
   async function editMsg(key, m) {
     const v = await dialog({ title: "Edit message", input: { value: m.message, multiline: true, maxlength: MAX }, okText: "Save" });

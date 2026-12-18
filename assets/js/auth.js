@@ -91,6 +91,22 @@ export async function ensureGuest() {
   return cred.user;
 }
 
+/** Guest sign-in is refused when Firebase's Anonymous provider is switched off
+ *  (newer SDKs report "admin-restricted-operation", older ones "operation-not-allowed"). */
+export function guestDisabled(err) {
+  return ["auth/admin-restricted-operation", "auth/operation-not-allowed"].includes(err?.code);
+}
+
+/** One wording for every failed post / reaction / report, so visitors see the real reason. */
+export function postErrorMessage(err, { wait = "Please wait a few seconds between messages." } = {}) {
+  console.warn("post failed:", err?.code || "", err?.message || err);
+  if (guestDisabled(err)) return "Posting isn't switched on yet — please check back soon.";
+  if (/permission[_ ]denied/i.test(`${err?.code || ""} ${err?.message || ""}`)) return wait;
+  if (err?.code === "auth/network-request-failed" || !navigator.onLine) return "You seem to be offline. Check your connection and try again.";
+  if (err?.code === "auth/too-many-requests") return "Too many attempts from this device. Please wait a minute and try again.";
+  return "Couldn't send right now. Please try again in a moment.";
+}
+
 /** Client-side check matching the database rules' reserved-name list (the rules are what enforce it). */
 export function reservedName(name) {
   const n = String(name || "").toLowerCase().trim();

@@ -273,6 +273,26 @@ test("no sign-in screen for visitors; guest comments with ownership, reserved na
   await Promise.all([page.context().close(), other.context().close()]);
 });
 
+test("if Firebase's Anonymous sign-in is switched off, visitors are told so (not 'check your connection')", async () => {
+  const page = await newPage({ label: "anon-off" });
+  // exactly what Google's sign-in service answers when the Anonymous provider is disabled
+  await page.route(/accounts:signUp/, route => route.fulfill({ status: 400, contentType: "application/json",
+    body: JSON.stringify({ error: { code: 400, message: "ADMIN_ONLY_OPERATION", errors: [{ message: "ADMIN_ONLY_OPERATION", domain: "global", reason: "invalid" }] } }) }));
+  await page.goto(BASE + "/gallery.html");
+  await page.waitForSelector("#commentName");
+  await page.fill("#commentName", "Tester");
+  await page.fill("#commentsRoot textarea", "Hi");
+  await page.click("#commentsRoot button[type=submit]");
+  await page.waitForSelector(".form-msg.error:has-text(\"isn't switched on yet\")");
+  assert.equal(await page.inputValue("#commentsRoot textarea"), "Hi", "text kept for later");
+  await page.goto(BASE + "/chat.html");
+  await page.waitForSelector("#chatName");
+  await page.fill(".chat-compose textarea", "Hello?");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".toast:has-text(\"isn't switched on yet\")");
+  await page.context().close();
+});
+
 test("chat: real-time between two users, ownership, reactions, rate limit, reports", async () => {
   const a = await newPage({ label: "chat-a" });
   const b = await newPage({ label: "chat-b" });
