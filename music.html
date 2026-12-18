@@ -2,258 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Music | Chris Legend of Shadows</title>
-<meta name="description" content="Stream Chris Legend of Shadows on Spotify, YouTube Music, Apple Music and more. Stay Legendary.">
-<meta name="theme-color" content="#000510">
-<!-- PWA / iOS -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Music · Chris Legend of Shadows</title>
+<meta name="description" content="Stream the full Chris Legend of Shadows library — search, favorites, playlists and recently played.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com https://*.firebasedatabase.app https://*.tawk.to http://127.0.0.1:9000; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.tawk.to; font-src 'self' data: https://fonts.gstatic.com https://*.tawk.to; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.gstatic.com https://*.workers.dev https://*.tawk.to wss://*.tawk.to http://127.0.0.1:9000 ws://127.0.0.1:9000 http://127.0.0.1:9099; frame-src https://*.firebaseio.com https://*.firebasedatabase.app http://127.0.0.1:9000 https://www.youtube-nocookie.com https://www.youtube.com https://open.spotify.com https://bue12-f6a1f.firebaseapp.com https://accounts.google.com https://*.tawk.to; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#010309">
+<link rel="canonical" href="https://chrislegendofshadows.com/music.html">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Chris Legend of Shadows">
-<link rel="apple-touch-icon" href="wolf.png">
-<!-- Open Graph -->
-<meta property="og:title" content="Music | Chris Legend of Shadows">
-<meta property="og:description" content="Stream the Shadow Realm sound on all platforms. Stay Legendary.">
+<meta name="apple-mobile-web-app-title" content="Legend of Shadows">
+<meta property="og:site_name" content="Chris Legend of Shadows">
+<meta property="og:title" content="Music · Chris Legend of Shadows">
+<meta property="og:description" content="Stream the full Chris Legend of Shadows library — search, favorites, playlists and recently played.">
 <meta property="og:url" content="https://chrislegendofshadows.com/music.html">
-<meta property="og:type" content="music.musician">
-<meta property="og:image" content="https://chrislegendofshadows.com/wolf.png">
-<link rel="canonical" href="https://chrislegendofshadows.com/music.html">
-<link rel="preconnect" href="https://www.youtube.com">
-<link rel="preconnect" href="https://open.spotify.com">
-<link rel="preconnect" href="https://elfsightcdn.com">
-<link rel="dns-prefetch" href="https://elfsightcdn.com">
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600&display=swap');
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-html, body {
-  min-height: 100%;
-  overflow-x: hidden;
-  background: #000;
-  color: #c0deff;
-  font-family: 'Cinzel', Georgia, serif;
-}
-
-/* ── SHADOW REALM BG ── */
-body::before {
-  content: "";
-  position: fixed; inset: 0;
-  background:
-    radial-gradient(ellipse at 50% -10%, rgba(0,20,70,.9),  transparent 50%),
-    radial-gradient(ellipse at 0%   50%, rgba(0,0,50,.8),   transparent 55%),
-    radial-gradient(ellipse at 100% 50%, rgba(5,0,40,.8),   transparent 55%),
-    radial-gradient(ellipse at 50% 110%,rgba(0,10,50,.9),   transparent 60%);
-  z-index: -20;
-  pointer-events: none;
-}
-
-/* ── MOONLIGHT ── */
-body::after {
-  content: "";
-  position: fixed;
-  top: 0; left: 50%;
-  transform: translateX(-50%);
-  width: 220px; height: 50vh;
-  background: linear-gradient(to bottom, rgba(60,140,255,.08), transparent 80%);
-  clip-path: polygon(28% 0%, 72% 0%, 100% 100%, 0% 100%);
-  pointer-events: none;
-  z-index: -5;
-  animation: moonBeam 10s ease-in-out infinite;
-}
-@keyframes moonBeam {
-  0%,100% { opacity: .4; }
-  50%     { opacity: .8; }
-}
-
-/* ── CANVAS ── */
-#smokeCanvas, #flameCanvas {
-  position: fixed; inset: 0;
-  pointer-events: none;
-}
-#smokeCanvas { z-index: -12; }
-#flameCanvas { z-index: -8; }
-
-/* ── RAIN ── */
-.rain { position: fixed; inset: 0; pointer-events: none; z-index: -6; overflow: hidden; }
-.drop {
-  position: absolute; bottom: 100%;
-  width: 1px; height: 70px;
-  background: linear-gradient(to bottom, transparent, rgba(0,140,255,.45));
-  animation: fall linear infinite;
-}
-@keyframes fall { to { transform: translateY(115vh); } }
-
-/* ── NAV ── */
-nav {
-  position: sticky; top: 0;
-  display: flex; justify-content: center; flex-wrap: wrap;
-  gap: 6px; padding: 12px 16px;
-  background: rgba(0,0,10,.65);
-  backdrop-filter: blur(14px);
-  z-index: 100;
-  border-bottom: 1px solid rgba(0,120,255,.2);
-}
-nav a {
-  font-family: 'Cinzel', serif;
-  font-size: 11px; letter-spacing: 3px;
-  color: rgba(130,190,255,.7);
-  text-decoration: none;
-  padding: 8px 16px;
-  border-radius: 30px;
-  border: 1px solid rgba(0,100,255,.2);
-  background: rgba(0,0,20,.4);
-  transition: .25s;
-  text-transform: uppercase;
-}
-nav a:hover {
-  color: #fff;
-  background: rgba(0,70,180,.3);
-  border-color: rgba(0,150,255,.5);
-  box-shadow: 0 0 14px rgba(0,120,255,.4);
-}
-
-/* ── HEADER ── */
-header {
-  text-align: center;
-  padding: 50px 20px 10px;
-  position: relative; z-index: 2;
-}
-header h1 {
-  font-family: 'Cinzel Decorative', serif;
-  font-size: clamp(22px, 5vw, 46px);
-  letter-spacing: 5px;
-  color: #80c0ff;
-  text-shadow: 0 0 15px rgba(0,120,255,.8), 0 0 40px rgba(0,80,200,.5);
-  animation: titleShimmer 6s ease-in-out infinite;
-}
-header .sub {
-  font-size: 12px;
-  letter-spacing: 6px;
-  color: rgba(120,180,255,.4);
-  margin-top: 10px;
-  text-transform: uppercase;
-}
-@keyframes titleShimmer {
-  0%,100% { text-shadow: 0 0 15px rgba(0,120,255,.8), 0 0 40px rgba(0,80,200,.5); }
-  50%     { text-shadow: 0 0 25px rgba(0,180,255,.9), 0 0 60px rgba(0,120,255,.7), 0 0 100px rgba(0,60,200,.4); }
-}
-
-/* ── GLASS BOXES ── */
-.box {
-  max-width: 900px;
-  margin: 28px auto;
-  padding: 24px 28px;
-  background: rgba(0,10,30,.55);
-  border: 1px solid rgba(0,120,255,.25);
-  border-radius: 18px;
-  backdrop-filter: blur(14px);
-  box-shadow: 0 0 25px rgba(0,80,200,.12), inset 0 0 30px rgba(0,20,60,.3);
-  transition: .3s ease;
-  position: relative; overflow: hidden;
-  z-index: 2;
-}
-/* Neon top edge */
-.box::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 8%; right: 8%;
-  height: 1px;
-  background: linear-gradient(to right, transparent, rgba(0,160,255,.6), transparent);
-}
-.box:hover {
-  transform: translateY(-8px) scale(1.015);
-  box-shadow: 0 0 40px rgba(0,120,255,.3), inset 0 0 40px rgba(0,30,80,.4);
-  border-color: rgba(0,160,255,.45);
-}
-.box h2 {
-  font-family: 'Cinzel Decorative', serif;
-  font-size: clamp(14px, 2.5vw, 20px);
-  letter-spacing: 3px;
-  color: #70b8ff;
-  margin-bottom: 18px;
-  text-shadow: 0 0 12px rgba(0,120,255,.5);
-}
-.box iframe {
-  display: block; border: 0;
-  border-radius: 12px;
-}
-
-/* ── STAY LEGENDARY FOOTER ── */
-.legendFooter {
-  text-align: center;
-  padding: 30px 20px 50px;
-  font-family: 'Cinzel Decorative', serif;
-  font-size: clamp(11px, 2vw, 14px);
-  letter-spacing: 6px;
-  color: rgba(80,160,255,.5);
-  text-transform: uppercase;
-  animation: footerPulse 5s ease-in-out infinite;
-  position: relative; z-index: 2;
-}
-@keyframes footerPulse {
-  0%,100% { opacity: .5; }
-  50%     { opacity: 1; text-shadow: 0 0 20px rgba(0,120,255,.5); }
-}
-
-@media (max-width: 600px) {
-  .box { margin: 16px; padding: 16px; }
-  header { padding: 30px 14px 6px; }
-}
-</style>
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://chrislegendofshadows.com/assets/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&amp;family=Cinzel:wght@500;700;900&amp;family=Outfit:wght@300;400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+<script type="module" src="assets/js/app.js"></script>
 </head>
 <body>
-
-<canvas id="smokeCanvas"></canvas>
-<canvas id="flameCanvas"></canvas>
-<div class="rain" id="rain"></div>
-
-<nav>
-  <a href="index.html">Home</a>
-  <a href="gallery.html">Gallery</a>
-  <a href="chat room.html">Chat</a>
-  <a href="about.html">About</a>
-  <a href="music.html" class="active">Music</a>
-  <a href="music-player.html">Player</a>
-</nav>
-
-<header>
-  <h1>SHADOW MUSIC HUB</h1>
-  <div class="sub">Chris Legend of Shadows</div>
-</header>
-
-<div class="box">
-  <h2>☽ YouTube Music</h2>
-  <iframe width="100%" height="315"
-    src="https://www.youtube.com/embed/videoseries?list=UUE_cbs14G_QUfPOvByU1q9w"
-    loading="lazy" allowfullscreen></iframe>
+<a class="skip-link" href="#app">Skip to content</a>
+<canvas id="fx" aria-hidden="true"></canvas>
+<header id="siteHeader" class="site-header"></header>
+<main id="app" data-page="music" tabindex="-1">
+<div class="container">
+  <header class="page-head"><p class="eyebrow">Shadow Music Hub</p><h1 class="gradient-text">Music</h1><p class="muted">The complete library. Search, favorite, build playlists — playback keeps going while you explore the site.</p></header>
+  <div class="tabs" role="tablist" aria-label="Library views" id="musicTabs">
+    <button class="chip active" role="tab" aria-selected="true" data-tab="all">All tracks</button>
+    <button class="chip" role="tab" aria-selected="false" data-tab="favorites">Favorites</button>
+    <button class="chip" role="tab" aria-selected="false" data-tab="recent">Recently played</button>
+    <button class="chip" role="tab" aria-selected="false" data-tab="playlists">Playlists</button>
+    <button class="chip" role="tab" aria-selected="false" data-tab="stream">Streaming</button>
+  </div>
+  <div id="musicView" class="glass card" style="margin-top:14px"><p class="muted" data-loading>Summoning the library…</p></div>
 </div>
-
-<div class="box">
-  <h2>⚔ Spotify Artist</h2>
-  <iframe width="100%" height="352"
-    src="https://open.spotify.com/embed/artist/010qnpDsNjUeyIkyV2Fnlr"
-    loading="lazy"
-    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
-</div>
-
-
-c
-<script>
-if("serviceWorker" in navigator){
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").then(reg => {
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if(!sessionStorage.getItem("sw-reloaded")){
-          sessionStorage.setItem("sw-reloaded", "1");
-          location.reload();
-        }
-      });
-    }).catch(() => {});
-  });
-}
-</script>
+</main>
+<footer id="siteFooter" class="site-footer"></footer>
+<div id="playerBar" hidden></div>
+<noscript><nav class="container" style="padding:20px 0;display:flex;gap:16px;flex-wrap:wrap"><a href="index.html">Home</a><a href="about.html">About</a><a href="music.html">Music</a><a href="gallery.html">Gallery</a><a href="chat.html">Chat</a></nav><p class="container muted">Turn on JavaScript for the music player, chat and accounts.</p></noscript>
 </body>
 </html>

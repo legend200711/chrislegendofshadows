@@ -1,0 +1,31 @@
+# Runs the automated test suites on every push / pull request.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Worker unit tests
+        run: cd upload-worker && node --test test/*.test.js
+      - name: Install test tooling
+        run: cd tests && npm install --no-audit --no-fund
+      - name: Rules are up to date
+        run: node tools/build-rules.mjs && git diff --exit-code firebase-rules.json
+      - name: Syntax + links
+        run: cd tests && npm run test:syntax && npm run test:links
+      - name: Database security rules (emulator)
+        run: cd tests && npm run test:rules
+      - name: End-to-end (emulator + Chromium)
+        run: cd tests && npx playwright install --with-deps chromium && npm run test:e2e

@@ -1,57 +1,25 @@
 {
+  "id": "/",
   "name": "Chris Legend of Shadows",
-  "short_name": "Chris Legend of Shadows",
-  "start_url": "https://chrislegendofshadows.com/",
-  "scope": "https://chrislegendofshadows.com/",
+  "short_name": "Legend of Shadows",
+  "description": "Enter the Shadow Realm — cinematic dark music, gallery and community from Chris Legend of Shadows. Stay Legendary.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#000000",
-  "theme_color": "#000510",
-  "description": "Enter the Shadow Realm — Music, Gallery & more from Chris Legend of Shadows. Stay Legendary.",
+  "orientation": "any",
+  "background_color": "#010309",
+  "theme_color": "#010309",
   "lang": "en",
   "categories": ["music", "entertainment"],
   "icons": [
-    {
-      "src": "wolf.png",
-      "sizes": "any",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "wolf.png",
-      "sizes": "any",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    {
-      "name": "Legendary Player",
-      "short_name": "Player",
-      "description": "Legendary Media Player",
-      "url": "https://chrislegendofshadows.com/music-player.html",
-      "icons": [{ "src": "wolf.png", "sizes": "any" }]
-    },
-    {
-      "name": "Music",
-      "short_name": "Music",
-      "description": "Shadow Music Hub",
-      "url": "https://chrislegendofshadows.com/music.html",
-      "icons": [{ "src": "wolf.png", "sizes": "any" }]
-    },
-    {
-      "name": "Gallery",
-      "short_name": "Gallery",
-      "description": "Shadow Gallery",
-      "url": "https://chrislegendofshadows.com/gallery.html",
-      "icons": [{ "src": "wolf.png", "sizes": "any" }]
-    },
-    {
-      "name": "About",
-      "short_name": "About",
-      "description": "About Chris Legend of Shadows",
-      "url": "https://chrislegendofshadows.com/about.html",
-      "icons": [{ "src": "wolf.png", "sizes": "any" }]
-    }
+    { "name": "Legendary Player", "short_name": "Player", "url": "/music-player.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Music Library", "short_name": "Music", "url": "/music.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Community Chat", "short_name": "Chat", "url": "/chat.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Gallery", "short_name": "Gallery", "url": "/gallery.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

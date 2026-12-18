@@ -82,25 +82,22 @@ The worker will be available at:
 
 ---
 
-## Step 5 — Update the Website with the Worker URL
+## Step 5 — Point the Website at the Worker URL
 
-Open `music-library-admin.html` and find this line:
-
-```javascript
-const WORKER_URL = "https://chris-legend-media.christijerina.workers.dev";
-```
-
-Replace it with your actual deployed Worker URL from Step 4.
+The Worker URL is set in one place: `assets/js/config.js` → `WORKER_URL`
+(currently `https://chris-legend-media.nthntjrn.workers.dev`). Change it only if
+your deployed Worker lives at a different address.
 
 ---
 
 ## Step 6 — Update Firebase Security Rules
 
-In the Firebase Console:
+The rules are generated from `tools/build-rules.mjs` (edit that file, never the JSON by hand):
 
-1. Go to **Realtime Database → Rules**
-2. Replace the rules with the contents of `firebase-rules.json`
-3. Click **Publish**
+```bash
+node tools/build-rules.mjs          # regenerates firebase-rules.json
+firebase deploy --only database     # or paste firebase-rules.json into Console → Realtime Database → Rules
+```
 
 ---
 
@@ -127,22 +124,26 @@ In the Firebase Console:
 
 ## Step 8 — Test the System
 
-### Security Tests
+Automated (no Cloudflare account needed): `cd upload-worker && npm test` runs the Worker's
+token-verification, permission and validation tests against a mocked R2 bucket.
 
-1. **Logged out**: Try accessing `/upload/music` directly → should get 401
-2. **Normal user**: Try with a non-Founder Firebase token → should get 403
-3. **Founder**: Login at founder-login.html, go to Media Control → should work
+Manual, after deploying:
 
-### Functionality Tests
+1. **Logged out**: `curl -X POST https://<worker>/upload/music` → `401`
+2. **Normal user**: upload music with a non-Founder token → `403` (only `/upload/avatar` is allowed for normal users)
+3. **Founder**: sign in at `login.html`, open **Admin** (`music-library-admin.html`) → uploads work
+4. A normal signed-in user can change their profile picture on `profile.html` (uses `/upload/avatar`, 1 MB max)
 
-1. Founder uploads audio files → appears in Legendary Player
-2. Founder uploads images → appears in Gallery
-3. Public user visits Gallery → sees all R2 images
-4. Public user visits Player → hears all R2 music
-5. Upload progress panel shows per-file status
-6. Duplicate file shows confirm dialog
-7. Failed upload shows Retry button
-8. Remove track from Firebase → disappears from Player
+### Endpoints
+
+| Method | Path | Who | Limits |
+|--------|------|-----|--------|
+| POST | `/upload/music` | Founder | audio types, 100 MB |
+| POST | `/upload/gallery` | Founder | images, 25 MB |
+| POST | `/upload/artwork` | Founder | images, 10 MB |
+| POST | `/upload/avatar` | any verified account (not anonymous) | images, 1 MB, stored as `avatars/<uid>.<ext>` |
+| GET | `/check-duplicate?type=&name=` | Founder | — |
+| DELETE | `/delete?key=` | Founder | only keys under `music/`, `gallery/`, `artwork/`, `avatars/` |
 
 ---
 
@@ -177,9 +178,9 @@ R2 credentials **never leave the Worker**. The browser never sees them.
 
 ### Existing Media
 
-Existing static images (`samiam.png`, `tam.png`) continue to appear in the gallery.
-Existing localStorage tracks continue to work for the same browser session.
-No existing data was deleted or migrated.
+The built-in gallery images (Sam I Am, Tam, Wolf) are served as optimized WebP copies from
+`assets/img/`; the original PNGs are kept in the repo root. Firebase `/music` and `/gallery`
+entries keep their existing schema — no data was deleted or migrated.
 
 ---
 
@@ -187,10 +188,10 @@ No existing data was deleted or migrated.
 
 | File | Purpose |
 |------|---------|
-| `upload-worker/wrangler.toml` | Worker config + R2 binding |
-| `upload-worker/src/index.js` | Secure upload Worker |
-| `upload-worker/package.json` | Worker npm manifest |
-| `firebase-rules.json` | Firebase Realtime DB security rules |
-| `music-library-admin.html` | Founder Media Control (R2 + Firebase) |
-| `music-player.html` | Legendary Player (now Firebase-backed) |
-| `gallery.html` | Gallery (static + Firebase R2 images) |
+| `upload-worker/wrangler.toml` | Worker config, R2 binding, allowed origins |
+| `upload-worker/src/index.js` | Secure upload Worker (JWKS-verified Firebase tokens) |
+| `upload-worker/test/worker.test.js` | Worker tests (`npm test`) |
+| `tools/build-rules.mjs` → `firebase-rules.json` | Realtime Database security rules |
+| `assets/js/config.js` | Public Firebase config, Worker URL, Founder email, social links |
+| `assets/js/media.js` | Browser upload/delete client |
+| `music-library-admin.html` + `assets/js/pages/admin.js` | Founder dashboard |

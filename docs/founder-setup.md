@@ -1,50 +1,47 @@
 # Founder Access Setup — One-Time Firebase Configuration
 
-## Required before Founder login works
+## 1. Enable sign-in providers
 
-### 1. Enable Email/Password Authentication
+Firebase Console → project **bue12-f6a1f** → **Authentication** → **Sign-in method**:
 
-1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Select project: **bue12-f6a1f**
-3. Left sidebar → **Authentication** → **Sign-in method** tab
-4. Click **Email/Password** → Enable it → Save
+- **Email/Password** — required (Founder and member accounts).
+- **Google** — optional. The "Continue with Google" button on `login.html` only works once this is enabled.
 
-### 2. Create the Founder Account
+Under **Authentication → Settings → Authorized domains** make sure `chrislegendofshadows.com`
+and `www.chrislegendofshadows.com` are listed.
 
-1. In Firebase Console → **Authentication** → **Users** tab
-2. Click **Add user**
-3. Email: `christijerina46@gmail.com`
-4. Password: (set a strong password only the Founder knows)
-5. Click **Add user**
+## 2. The Founder account
 
-### 3. Apply Database Security Rules
+The Founder is whoever signs in with the email listed in `FOUNDER_EMAILS` (`assets/js/config.js`).
+The same address is hard-coded in the database rules (`tools/build-rules.mjs`) and set as the
+Worker secret `FOUNDER_EMAIL`; **all three must match**.
 
-1. In Firebase Console → **Realtime Database** → **Rules** tab
-2. Replace the existing rules with the contents of `docs/firebase-database-rules.json`
-3. Click **Publish**
+Create it under **Authentication → Users → Add user** if it does not exist yet, with a strong
+password. Recommended: verify the address (sign in, open **Profile → Resend verification email**),
+because the admin check is email-based.
 
-The rules enforce:
-- **Public read** — anyone can read comments
-- **Authenticated write** — any signed-in user (including anonymous) can post a comment
-- **Own comment delete** — users can delete their own comments (matched by UID)
-- **Founder delete** — the email-authenticated Founder can delete any comment
+## 3. Database rules
 
----
+```bash
+node tools/build-rules.mjs          # regenerates firebase-rules.json
+firebase deploy --only database     # or paste firebase-rules.json into Console → Realtime Database → Rules
+```
 
-## How the Founder Login works
+Summary of what the rules enforce:
 
-1. Founder visits `founder-login.html` (linked via the subtle `☽` in the music player footer)
-2. Enters email and password → Firebase verifies credentials
-3. On success → redirected to `music-library-admin.html`
-4. Firebase Auth persists the session in the browser — the Founder stays logged in
+- Music and gallery: public read, Founder-only write.
+- Comments and chat: read by everyone, posted only by signed-in non-anonymous, non-banned users,
+  with a server-side rate limit (comments 15 s, chat 2 s). Users can edit/delete **only their own**
+  posts; the Founder can delete anything.
+- Profiles (`/users/$uid`), favorites/playlists (`/userData/$uid`) and presence are writable only by
+  their owner.
+- Reports are write-only for users and readable by the Founder; bans are Founder-only.
+- Everything not listed is denied.
 
-## How the Guard works
+## How Founder login works
 
-`music-library-admin.html` fires a Firebase `onAuthStateChanged` check immediately on load.
-
-- **Not signed in** → redirect to `founder-login.html`
-- **Signed in as wrong email** → redirect to `founder-login.html`
-- **Signed in as `christijerina46@gmail.com`** → page revealed
-
-The page is covered by a full-screen black overlay until auth resolves.
-Redirects use `window.location.replace()` so the admin page is not in browser history.
+1. Sign in at `login.html` (the old `founder-login.html` link redirects there).
+2. Once signed in as the Founder, a **Founder dashboard** link appears in the account menu.
+3. `music-library-admin.html` shows an access-denied panel to everyone else. The page is only a UI:
+   the real protection is the database rules and the Worker, which both re-check the Founder email
+   on every write.
