@@ -1,11 +1,14 @@
 {
   "name": "chris-legend-media",
-  "version": "1.0.0",
-  "description": "Secure R2 upload worker for Chris Legend of Shadows",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secure R2 media worker for Chris Legend of Shadows",
   "main": "src/index.js",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
   },
   "devDependencies": {
     "wrangler": "^3.0.0"

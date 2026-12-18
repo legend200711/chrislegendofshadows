@@ -1,0 +1,18 @@
+{
+  "name": "chris-legend-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:rules": "firebase emulators:exec --project demo-legend --only database,auth --config ../firebase.json \"node --test rules.test.js\"",
+    "test:e2e": "firebase emulators:exec --project bue12-f6a1f --only database,auth --config ../firebase.json \"node --test e2e.test.js\"",
+    "test:links": "node check-links.mjs",
+    "test:syntax": "node check-syntax.mjs",
+    "test": "npm run test:syntax && npm run test:links && npm run test:rules && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "10.12.2",
+    "firebase-tools": "^13.35.1",
+    "playwright": "1.63.0"
+  }
+}

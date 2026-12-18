@@ -2,472 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>About | Chris Legend of Shadows</title>
-<meta name="description" content="The story of Chris Legend of Shadows — built from darkness, pain, and refusing to give up. Stay Legendary.">
-<meta name="theme-color" content="#000510">
-<!-- PWA / iOS -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About · Chris Legend of Shadows</title>
+<meta name="description" content="The story behind Chris Legend of Shadows — music built from pain, silence and the fight against inner demons.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com https://*.firebasedatabase.app https://*.tawk.to http://127.0.0.1:9000; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.tawk.to; font-src 'self' data: https://fonts.gstatic.com https://*.tawk.to; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.gstatic.com https://*.workers.dev https://*.tawk.to wss://*.tawk.to http://127.0.0.1:9000 ws://127.0.0.1:9000 http://127.0.0.1:9099; frame-src https://*.firebaseio.com https://*.firebasedatabase.app http://127.0.0.1:9000 https://www.youtube-nocookie.com https://www.youtube.com https://open.spotify.com https://bue12-f6a1f.firebaseapp.com https://accounts.google.com https://*.tawk.to; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#010309">
+<link rel="canonical" href="https://chrislegendofshadows.com/about.html">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Chris Legend of Shadows">
-<link rel="apple-touch-icon" href="wolf.png">
-<!-- Open Graph -->
-<meta property="og:title" content="About | Chris Legend of Shadows">
-<meta property="og:description" content="The story behind the Shadow Realm. Stay Legendary.">
+<meta name="apple-mobile-web-app-title" content="Legend of Shadows">
+<meta property="og:site_name" content="Chris Legend of Shadows">
+<meta property="og:title" content="About · Chris Legend of Shadows">
+<meta property="og:description" content="The story behind Chris Legend of Shadows — music built from pain, silence and the fight against inner demons.">
 <meta property="og:url" content="https://chrislegendofshadows.com/about.html">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://chrislegendofshadows.com/wolf.png">
-<link rel="canonical" href="https://chrislegendofshadows.com/about.html">
-<link rel="preconnect" href="https://www.gstatic.com">
-<link rel="dns-prefetch" href="https://firebasestorage.googleapis.com">
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600&display=swap');
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-html, body {
-  min-height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scroll-behavior: smooth;
-  background: #000;
-  color: #c0deff;
-  font-family: 'Cinzel', Georgia, serif;
-  cursor: none;
-}
-
-/* ── SHADOW REALM BG ── */
-body::before {
-  content: "";
-  position: fixed; inset: 0;
-  background:
-    radial-gradient(ellipse at 50% 0%,   rgba(0,20,60,.8),  transparent 50%),
-    radial-gradient(ellipse at 15% 60%,  rgba(0,0,40,.7),   transparent 55%),
-    radial-gradient(ellipse at 85% 60%,  rgba(5,0,30,.7),   transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(0,10,40,.9),  transparent 60%);
-  z-index: -20;
-  pointer-events: none;
-}
-
-/* ── MOONLIGHT BEAM ── */
-body::after {
-  content: "";
-  position: fixed;
-  top: 0; left: 50%;
-  transform: translateX(-50%);
-  width: 250px; height: 60vh;
-  background: linear-gradient(to bottom, rgba(80,160,255,.1), transparent 80%);
-  clip-path: polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%);
-  pointer-events: none;
-  z-index: -5;
-  animation: moonBeam 10s ease-in-out infinite;
-}
-@keyframes moonBeam {
-  0%,100% { opacity: .4; }
-  50%     { opacity: .8; }
-}
-
-/* ── CANVAS ── */
-#smokeCanvas, #flameCanvas, #starCanvas {
-  position: fixed; inset: 0;
-  pointer-events: none;
-}
-#starCanvas  { z-index: -15; }
-#smokeCanvas { z-index: -12; }
-#flameCanvas { z-index: -8; }
-
-/* ── CURSOR ── */
-#cursor {
-  position: fixed;
-  width: 16px; height: 16px;
-  border-radius: 50%;
-  background: rgba(0,150,255,.8);
-  box-shadow: 0 0 14px #0090ff, 0 0 28px rgba(0,80,200,.5);
-  pointer-events: none;
-  transform: translate(-50%,-50%);
-  z-index: 10000;
-  display: none;
-}
-@media (pointer: fine) { #cursor { display: block; } }
-
-/* ── NAV ── */
-nav {
-  position: fixed;
-  top: 0; width: 100%;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 12px 16px;
-  background: rgba(0,0,10,.6);
-  backdrop-filter: blur(14px);
-  z-index: 100;
-  border-bottom: 1px solid rgba(0,120,255,.2);
-}
-nav a {
-  font-family: 'Cinzel', serif;
-  font-size: 12px;
-  letter-spacing: 3px;
-  color: rgba(140,200,255,.7);
-  text-decoration: none;
-  padding: 8px 16px;
-  border-radius: 30px;
-  border: 1px solid rgba(0,120,255,.2);
-  background: rgba(0,0,20,.4);
-  transition: .25s;
-  text-transform: uppercase;
-}
-nav a:hover {
-  color: #fff;
-  background: rgba(0,80,200,.3);
-  border-color: rgba(0,160,255,.5);
-  box-shadow: 0 0 16px rgba(0,120,255,.4);
-}
-
-/* ── PLATFORMS BADGE ── */
-#platforms {
-  margin-top: 80px;
-  text-align: center;
-  padding: 14px 24px;
-  font-family: 'Cinzel', serif;
-  font-size: 13px;
-  letter-spacing: 2px;
-  color: #80c8ff;
-  background: rgba(0,20,60,.5);
-  border: 1px solid rgba(0,120,255,.3);
-  backdrop-filter: blur(12px);
-  width: 90%;
-  max-width: 860px;
-  margin-left: auto;
-  margin-right: auto;
-  border-radius: 14px;
-  box-shadow: 0 0 20px rgba(0,80,200,.2), inset 0 0 30px rgba(0,30,80,.3);
-  animation: platformFloat 6s ease-in-out infinite;
-}
-@keyframes platformFloat {
-  0%,100% { transform: translateY(0);   box-shadow: 0 0 15px rgba(0,100,255,.2); }
-  50%     { transform: translateY(-6px); box-shadow: 0 0 30px rgba(0,140,255,.5); }
-}
-
-/* ── INTRO OVERLAY ── */
-#intro {
-  position: fixed; inset: 0;
-  background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 16px;
-  z-index: 1000;
-  animation: introFade 4s forwards;
-  pointer-events: none;
-}
-#intro h1 {
-  font-family: 'Cinzel Decorative', serif;
-  font-size: clamp(24px, 5vw, 44px);
-  color: #70b8ff;
-  text-shadow: 0 0 30px #0070ff, 0 0 70px rgba(0,60,200,.7);
-  animation: introPop 2.5s ease;
-  letter-spacing: 6px;
-}
-#intro .sub {
-  font-size: 13px;
-  letter-spacing: 6px;
-  color: rgba(100,160,255,.5);
-  text-transform: uppercase;
-}
-@keyframes introPop {
-  0%   { transform: scale(.5); opacity: 0; filter: blur(14px); }
-  60%  { opacity: 1; }
-  80%  { transform: scale(1.1); }
-  100% { transform: scale(1); }
-}
-@keyframes introFade {
-  0%,75% { opacity: 1; }
-  100%   { opacity: 0; visibility: hidden; }
-}
-
-/* ── MAIN CONTAINER ── */
-.container {
-  max-width: 900px;
-  margin: 130px auto 80px;
-  padding: 20px;
-  position: relative;
-  z-index: 2;
-}
-
-/* ── PAGE TITLE ── */
-.pageTitle {
-  font-family: 'Cinzel Decorative', serif;
-  font-size: clamp(20px, 4vw, 38px);
-  text-align: center;
-  color: #90c8ff;
-  letter-spacing: 4px;
-  text-shadow: 0 0 20px rgba(0,120,255,.7), 0 0 50px rgba(0,60,180,.4);
-  margin-bottom: 40px;
-  animation: titleGlow 5s ease-in-out infinite;
-}
-@keyframes titleGlow {
-  0%,100% { text-shadow: 0 0 20px rgba(0,120,255,.7); }
-  50%     { text-shadow: 0 0 35px rgba(0,180,255,.9), 0 0 70px rgba(0,100,255,.5); }
-}
-
-/* ── GLASS PANELS ── */
-.box {
-  background: rgba(0,10,30,.55);
-  border: 1px solid rgba(0,120,255,.25);
-  padding: 28px 30px;
-  margin-bottom: 24px;
-  border-radius: 18px;
-  backdrop-filter: blur(14px);
-  box-shadow: 0 0 25px rgba(0,80,200,.12), inset 0 0 30px rgba(0,20,60,.3);
-  transition: .3s ease;
-  position: relative;
-  overflow: hidden;
-}
-/* Neon glow top edge */
-.box::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 10%; right: 10%;
-  height: 1px;
-  background: linear-gradient(to right, transparent, rgba(0,160,255,.6), transparent);
-}
-.box:hover {
-  transform: translateY(-6px) scale(1.012);
-  box-shadow: 0 0 40px rgba(0,120,255,.3), inset 0 0 40px rgba(0,30,80,.4);
-  border-color: rgba(0,160,255,.45);
-}
-
-.box h2 {
-  font-family: 'Cinzel Decorative', serif;
-  font-size: clamp(14px, 2.5vw, 20px);
-  letter-spacing: 3px;
-  color: #70b8ff;
-  margin-bottom: 16px;
-  text-shadow: 0 0 12px rgba(0,120,255,.5);
-}
-
-/* ── TYPEWRITER ── */
-#typing {
-  min-height: 120px;
-  line-height: 1.9;
-  font-size: 14px;
-  color: #a0c8f0;
-  white-space: pre-wrap;
-  text-shadow: 0 0 8px rgba(0,100,200,.3);
-}
-
-/* ── FACTS LIST ── */
-.box ul {
-  list-style: none;
-  padding: 0;
-}
-.box ul li {
-  padding: 10px 0 10px 28px;
-  border-bottom: 1px solid rgba(0,100,200,.1);
-  font-size: 14px;
-  color: #90b8e0;
-  position: relative;
-  letter-spacing: 1px;
-}
-.box ul li:last-child { border-bottom: none; }
-.box ul li::before {
-  content: "◆";
-  position: absolute;
-  left: 0;
-  color: rgba(0,140,255,.6);
-  font-size: 10px;
-  top: 12px;
-}
-
-/* ── STAY LEGENDARY FOOTER ── */
-.legendFooter {
-  text-align: center;
-  padding: 30px 20px;
-  font-family: 'Cinzel Decorative', serif;
-  font-size: clamp(11px, 2vw, 15px);
-  letter-spacing: 6px;
-  color: rgba(80,160,255,.5);
-  text-transform: uppercase;
-  border-top: 1px solid rgba(0,100,200,.15);
-  animation: footerPulse 5s ease-in-out infinite;
-}
-@keyframes footerPulse {
-  0%,100% { opacity: .5; }
-  50%     { opacity: 1; color: rgba(100,180,255,.8); text-shadow: 0 0 20px rgba(0,120,255,.5); }
-}
-
-/* ── RESPONSIVE ── */
-@media (max-width: 768px) {
-  html, body { cursor: auto; }
-  #cursor { display: none !important; }
-  .container { margin: 100px 12px 60px; padding: 12px; }
-  nav { gap: 6px; font-size: 12px; }
-  nav a { padding: 6px 12px; font-size: 11px; }
-}
-</style>
+<meta property="og:image" content="https://chrislegendofshadows.com/assets/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&amp;family=Cinzel:wght@500;700;900&amp;family=Outfit:wght@300;400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+<script type="module" src="assets/js/app.js"></script>
 </head>
 <body>
-
-<canvas id="starCanvas"></canvas>
-<canvas id="smokeCanvas"></canvas>
-<canvas id="flameCanvas"></canvas>
-
-<div id="intro">
-  <h1>ENTERING THE SHADOW REALM</h1>
-  <div class="sub">Legend of Shadows</div>
-</div>
-
-<div id="cursor"></div>
-
-<nav>
-  <a href="index.html">Home</a>
-  <a href="gallery.html">Gallery</a>
-  <a href="chat room.html">Chat</a>
-  <a href="about.html" class="active">About</a>
-  <a href="music.html">Music</a>
-  <a href="music-player.html">Player</a>
-</nav>
-
-<div id="platforms">
-  ☽ Find Chris Legend of Shadows on Spotify · YouTube Music · Amazon Music · Apple Music ☾
-</div>
-
+<a class="skip-link" href="#app">Skip to content</a>
+<canvas id="fx" aria-hidden="true"></canvas>
+<header id="siteHeader" class="site-header"></header>
+<main id="app" data-page="about" tabindex="-1">
 <div class="container">
-
-  <h1 class="pageTitle">CHRIS LEGEND OF SHADOWS</h1>
-
-  <div class="box">
-    <h2>⚔ The Shadow Story</h2>
-    <p id="typing"></p>
-  </div>
-
-  <div class="box">
-    <h2>☽ Legends Never Fade</h2>
-    <ul>
-      <li>I turn emotions into music</li>
-      <li>I built my own universe from darkness</li>
-      <li>Cinematic dark emotional style — shadow realm sound</li>
-      <li>I express what I can't say out loud</li>
-      <li>I'm building my legacy step by step</li>
-      <li>Every shadow hides a story waiting to be told</li>
-    </ul>
-  </div>
-
-  <div class="legendFooter">⚔ Stay Legendary ⚔</div>
-</div>
-
-<script>
-/* ── CURSOR ── */
-if(window.matchMedia("(pointer: fine)").matches){
-  const cur = document.getElementById("cursor");
-  document.addEventListener("mousemove", e => {
-    cur.style.left = e.clientX + "px";
-    cur.style.top  = e.clientY + "px";
-  }, { passive: true });
-}
-
-const isMobile = window.innerWidth < 600;
-const W = () => innerWidth, H = () => innerHeight;
-function fitCanvas(c){ c.width = W(); c.height = H(); }
-
-/* ── STARS ── */
-const starC = document.getElementById("starCanvas");
-const sctx = starC.getContext("2d");
-fitCanvas(starC);
-const starCount = isMobile ? 70 : 140;
-const stars = Array.from({ length: starCount }, () => ({
-  x: Math.random() * W(), y: Math.random() * H(),
-  r: Math.random() * 1.4, vy: 0.08 + Math.random() * 0.2,
-  alpha: 0.3 + Math.random() * 0.7
-}));
-function drawStars(){
-  sctx.clearRect(0, 0, W(), H());
-  for(const s of stars){
-    sctx.fillStyle = `rgba(140,200,255,${s.alpha})`;
-    sctx.beginPath();
-    sctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
-    sctx.fill();
-    s.y += s.vy;
-    if(s.y > H()) s.y = 0;
-  }
-  requestAnimationFrame(drawStars);
-}
-drawStars();
-
-/* ── SMOKE ── */
-const smokeC = document.getElementById("smokeCanvas");
-const mctx = smokeC.getContext("2d");
-fitCanvas(smokeC);
-const smokeCount = isMobile ? 25 : 55;
-const smokePs = Array.from({ length: smokeCount }, () => ({
-  x: Math.random() * W(), y: H() + Math.random() * 100,
-  r: 25 + Math.random() * 70, vy: -(0.25 + Math.random() * 0.7),
-  vx: (Math.random()-.5) * .4, alpha: .03 + Math.random() * .07,
-  life: Math.random() * 200
-}));
-function drawSmoke(){
-  mctx.clearRect(0, 0, W(), H());
-  for(const p of smokePs){
-    const g = mctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-    g.addColorStop(0, `rgba(10,30,80,${p.alpha})`);
-    g.addColorStop(1, "transparent");
-    mctx.fillStyle = g;
-    mctx.beginPath();
-    mctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
-    mctx.fill();
-    p.x += p.vx; p.y += p.vy; p.life--;
-    if(p.life <= 0 || p.y < -p.r*2){
-      p.x = Math.random() * W(); p.y = H() + p.r;
-      p.life = 150 + Math.random() * 150;
-    }
-  }
-  requestAnimationFrame(drawSmoke);
-}
-drawSmoke();
-
-/* ── BLUE FLAMES ── */
-const flameC = document.getElementById("flameCanvas");
-const fctx = flameC.getContext("2d");
-fitCanvas(flameC);
-const flameCount = isMobile ? 45 : 90;
-const flames = Array.from({ length: flameCount }, () => ({
-  x: Math.random() * W(), y: H() + Math.random() * 60,
-  s: 2 + Math.random() * 7, vy: .8 + Math.random() * 2,
-  vx: (Math.random()-.5) * 1.1, alpha: .15 + Math.random() * .4,
-  hue: 195 + Math.random() * 35
-}));
-let lastF = 0;
-function drawFlames(ts){
-  if(ts - lastF < (isMobile ? 33 : 16)){ requestAnimationFrame(drawFlames); return; }
-  lastF = ts;
-  fctx.fillStyle = "rgba(0,0,0,.16)";
-  fctx.fillRect(0, 0, W(), H());
-  for(const f of flames){
-    const g = fctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.s*3);
-    g.addColorStop(0, `hsla(${f.hue},100%,65%,${f.alpha})`);
-    g.addColorStop(.6, `hsla(${f.hue},100%,45%,${f.alpha*.3})`);
-    g.addColorStop(1, "transparent");
-    fctx.fillStyle = g;
-    fctx.beginPath();
-    fctx.arc(f.x, f.y, f.s*3, 0, Math.PI*2);
-    fctx.fill();
-    f.x += f.vx; f.y -= f.vy;
-    if(f.y < -60){ f.y = H()+60; f.x = Math.random()*W(); }
-  }
-  requestAnimationFrame(drawFlames);
-}
-requestAnimationFrame(drawFlames);
-
-window.addEventListener("resize", () => {
-  fitCanvas(starC); fitCanvas(smokeC); fitCanvas(flameC);
-}, { passive: true });
-
-/* ── TYPEWRITER ── */
-const text = `Welcome to the world of Chris Legend of Shadows.
+  <header class="page-head"><p class="eyebrow">The Shadow Story</p><h1 class="gradient-text">About the Legend</h1></header>
+  <section class="about-hero">
+    <div class="about-portrait reveal"><img src="assets/img/wolf-1200.webp" srcset="assets/img/wolf-600.webp 600w, assets/img/wolf-1200.webp 1200w" sizes="(min-width: 900px) 380px, 90vw" alt="The Shadow Wolf — emblem of Chris Legend of Shadows" width="1024" height="1536"></div>
+    <div class="glass card card-glow reveal reveal-2">
+      <h2>Chris Legend of Shadows</h2>
+      <p class="story" id="story">Welcome to the world of Chris Legend of Shadows.
 
 This isn't just a name — it's a story built from everything I've been through.
 I created this world through pain, silence, and the battles in my own mind.
@@ -480,29 +54,50 @@ I write 90% of my music, and AI helps with music ideas and voice production.
 I didn't build this to be perfect — I built it to be real.
 A place where emotions turn into sound, and darkness turns into something powerful.
 
-Stay Legendary.`;
+Stay Legendary.</p>
+    </div>
+  </section>
 
-let i = 0;
-function typeWriter(){
-  const el = document.getElementById("typing");
-  if(i < text.length){ el.textContent += text.charAt(i++); setTimeout(typeWriter, 18); }
-}
-window.addEventListener("load", typeWriter, { once: true });
-</script>
-
-<script>
-if("serviceWorker" in navigator){
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").then(reg => {
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if(!sessionStorage.getItem("sw-reloaded")){
-          sessionStorage.setItem("sw-reloaded", "1");
-          location.reload();
-        }
-      });
-    }).catch(() => {});
-  });
-}
-</script>
+  <section class="section">
+    <div class="grid grid-2">
+      <div>
+        <p class="eyebrow">What drives me</p>
+        <h2>Legends never fade</h2>
+        <ul class="values" id="values">
+          <li class="glass">I turn emotions into music</li>
+          <li class="glass">I built my own universe from darkness</li>
+          <li class="glass">Cinematic dark emotional style — shadow realm sound</li>
+          <li class="glass">I express what I can't say out loud</li>
+          <li class="glass">I'm building my legacy step by step</li>
+          <li class="glass">Every shadow hides a story waiting to be told</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <div class="glass card">
+          <p class="eyebrow">By the numbers</p>
+          <div class="grid grid-2" style="gap:10px">
+            <div class="stat glass"><strong id="statTracks">—</strong><span class="muted small">Tracks in the library</span></div>
+            <div class="stat glass"><strong id="statImages">—</strong><span class="muted small">Gallery pieces</span></div>
+          </div>
+        </div>
+        <div class="glass card">
+          <p class="eyebrow">Listen</p>
+          <h3>Find me on your platform</h3>
+          <div class="row gap-sm" id="aboutSocial"></div>
+        </div>
+        <div class="glass card card-glow" id="contact">
+          <p class="eyebrow">Contact</p>
+          <h3>Get in touch</h3>
+          <p class="muted">Collaborations, bookings, or just want to say hi? Message me directly through live chat, or join the community chat.</p>
+          <div class="row gap-sm"><button class="btn btn-primary" type="button" id="contactBtn">Open live chat</button><a class="btn" href="chat.html">Community chat</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+<footer id="siteFooter" class="site-footer"></footer>
+<div id="playerBar" hidden></div>
+<noscript><nav class="container" style="padding:20px 0;display:flex;gap:16px;flex-wrap:wrap"><a href="index.html">Home</a><a href="about.html">About</a><a href="music.html">Music</a><a href="gallery.html">Gallery</a><a href="chat.html">Chat</a></nav><p class="container muted">Turn on JavaScript for the music player, chat and accounts.</p></noscript>
 </body>
 </html>

@@ -1,109 +1,73 @@
-/* ============================================================
-   Service Worker — Chris Legend of Shadows
-   Strategy: Cache-first for static assets, network-first for
-   Firebase API calls (which we never want to cache).
-   ============================================================ */
-
-const CACHE_NAME = "legends-v7";
-
-/* Assets to pre-cache on install */
+/* Service worker — Chris Legend of Shadows
+ * - HTML, JS, CSS:   network-first (always fresh after a deploy), cached copy when offline
+ * - Images, fonts:   cache-first with background refresh
+ * - Cross-origin APIs (Firebase, R2 audio, worker, embeds): never intercepted — audio range
+ *   requests and realtime connections go straight to the network.
+ * Bump VERSION on each deploy that changes the precache list. */
+const VERSION = "legends-v8";
 const PRECACHE = [
-  "/",
-  "/index.html",
-  "/about.html",
-  "/gallery.html",
-  "/music.html",
-  "/music-player.html",
-  "/founder-login.html",
-  "/chat room.html",
-  "/samiam.png",
-  "/tam.png",
-  "/wolf.png",
-  "/manifest.json"
+  "./", "index.html", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html",
+  "profile.html", "login.html", "404.html", "manifest.json",
+  "assets/css/site.css",
+  "assets/js/app.js", "assets/js/util.js", "assets/js/fx.js", "assets/js/config.js",
+  "assets/js/firebase.js", "assets/js/auth.js", "assets/js/library.js", "assets/js/userlib.js",
+  "assets/js/player.js", "assets/js/tracks-ui.js", "assets/js/comments.js", "assets/js/media.js",
+  "assets/js/pages/home.js", "assets/js/pages/about.js", "assets/js/pages/music.js", "assets/js/pages/player.js",
+  "assets/js/pages/gallery.js", "assets/js/pages/chat.js", "assets/js/pages/profile.js", "assets/js/pages/login.js",
+  "assets/img/wolf-600.webp", "assets/icons/icon-192.png", "assets/icons/icon-32.png",
 ];
 
-/* ── INSTALL ── */
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE))
-  );
-  /* Take control immediately — don't wait for old SW to expire */
-  self.skipWaiting();
+  event.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE)).catch(err => console.warn("precache", err)));
 });
 
-/* ── ACTIVATE — remove old caches ── */
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
-      )
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    await self.clients.claim();
+  })());
 });
 
-/* ── FETCH ── */
+/* The page asks the waiting worker to activate when the visitor clicks "Update". */
+self.addEventListener("message", e => { if (e.data === "skipWaiting") self.skipWaiting(); });
+
+const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+
 self.addEventListener("fetch", event => {
-  const url = event.request.url;
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  const sameOrigin = url.origin === self.location.origin;
+  if (!sameOrigin && !FONT_HOSTS.includes(url.hostname)) return; // Firebase, R2, worker, embeds, tawk
+  if (req.headers.has("range")) return; // media range requests
+  if (sameOrigin && url.pathname.endsWith("/sw.js")) return;
 
-  /* Never intercept Firebase / external API calls */
-  if(
-    url.includes("firebaseio.com") ||
-    url.includes("googleapis.com") ||
-    url.includes("gstatic.com") ||
-    url.includes("tawk.to") ||
-    url.includes("elfsight") ||
-    url.includes("spotify.com") ||
-    url.includes("youtube.com") ||
-    url.includes("r2.cloudflarestorage.com") ||
-    url.includes("cloudflare") && !url.startsWith(self.location.origin)
-  ){
-    return; /* fall through to network */
-  }
+  const isDoc = req.mode === "navigate" || req.destination === "document";
+  const isCode = sameOrigin && /\.(js|css|json|html)$/.test(url.pathname);
 
-  /* Network-first for HTML navigation — ensures users always get fresh pages */
-  if(event.request.mode === "navigate"){
-    event.respondWith(
-      fetch(event.request).then(response => {
-        /* Cache the fresh page for offline fallback */
-        if(response && response.status === 200 && response.type === "basic"){
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        }
-        return response;
-      }).catch(() =>
-        /* Offline: serve cached version of the specific page, then homepage */
-        caches.match(event.request).then(cached =>
-          cached || caches.match("/index.html")
-        )
-      )
-    );
+  if (isDoc || isCode) {
+    event.respondWith((async () => {
+      try {
+        const res = await fetch(req);
+        if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+        return res;
+      } catch {
+        const cached = await caches.match(req, { ignoreSearch: isDoc });
+        if (cached) return cached;
+        if (isDoc) return (await caches.match("index.html")) || Response.error();
+        return Response.error();
+      }
+    })());
     return;
   }
 
-  /* Cache-first for static assets (images, SW, manifest) */
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if(cached) return cached;
-
-      return fetch(event.request).then(response => {
-        /* Only cache successful same-origin responses */
-        if(
-          response && response.status === 200 &&
-          response.type === "basic"
-        ){
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache =>
-            cache.put(event.request, clone)
-          );
-        }
-        return response;
-      }).catch(() => {
-        /* Offline fallback for navigate */
-        if(event.request.mode === "navigate"){
-          return caches.match("/index.html");
-        }
-      });
-    })
-  );
+  // images / fonts: cache-first, refresh in background
+  event.respondWith((async () => {
+    const cached = await caches.match(req);
+    const network = fetch(req).then(res => {
+      if (res.ok && (res.type === "basic" || res.type === "cors")) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      return res;
+    }).catch(() => null);
+    return cached || (await network) || Response.error();
+  })());
 });
