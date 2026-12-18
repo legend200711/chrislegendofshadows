@@ -59,7 +59,7 @@ Deployment and the steps that need your Firebase or Cloudflare account are in **
 - The queue can be viewed, reordered by jumping to a track, added to and removed from.
 - Session restore: after a reload or a return visit, the last track comes back paused at the same position.
 - Search (title, album, genre, year), sort (featured, newest, oldest, A–Z, longest) and an album filter.
-- **Favorites, Recently played (last 30) and Playlists.** These are saved on the device for guests and **synced to the account** when signed in. Guest data is merged into the account on sign-in.
+- **Favorites, Recently played (last 30) and Playlists.** Visitors' lists are saved on their device, with no account needed. The Founder's lists sync to the Founder account.
 - Artwork, artist and album shown everywhere, with a fallback image.
 - Media Session API: lock-screen and headset controls with artwork.
 - Keyboard shortcuts: Space, Shift+←/→ and M.
@@ -67,11 +67,13 @@ Deployment and the steps that need your Firebase or Cloudflare account are in **
 - **R2 is untouched:** tracks keep the same `/music` schema (`src`, `r2Key`, `art`, …), and files are still served from the same R2 bucket.
 
 ### Community
-- **Accounts:** email/password registration, sign-in, password reset, email verification and optional Google sign-in. Redirects after sign-in are restricted to same-site pages, which closes an open-redirect hole.
-- **Profiles:** display name, bio, and a profile picture (resized in the browser and uploaded through the Worker's `/upload/avatar`, 1 MB max). Public profile pages via `profile.html?u=<uid>`, with online or last-seen status. Default names are never derived from the email address.
-- **Chat:** three rooms (Lobby, Music, Art). Real-time messages, online list with a heartbeat, reactions, edit and delete of your own messages, report, a "new messages" pill, Enter to send and Shift+Enter for a new line. Guests can read, but posting requires an account.
+- **No sign-in screen for visitors.** A visitor just types a name (remembered on their device) to chat or comment. On their first post, react or report, the browser silently gets a Firebase *anonymous* guest ID. There is no form, password or email; the ID only lets the database rules tell visitors apart. So rate limits, "edit or delete only your own" and bans keep working. No guest ID is created just by browsing.
+- **No impersonation:** names such as "Chris", "Chris Legend of Shadows", "Founder", "Admin" and "Moderator" are reserved for the Founder. The database rules enforce this. Ordinary names like "Christina" are fine. An author's name can't be changed by editing a post.
+- **Founder sign-in** (email and password, plus password reset) is reached through a discreet ☽ link in the footer and the old founder URLs. Redirects after sign-in are restricted to same-site pages, which closes an open-redirect hole.
+- **Founder profile:** display name, bio, and a profile picture (resized in the browser and uploaded through the Worker's `/upload/avatar`, 1 MB max). Default names are never derived from the email address.
+- **Chat:** three rooms (Lobby, Music, Art). Real-time messages, online list with a heartbeat, reactions, edit and delete of your own messages, report, a "new messages" pill, Enter to send and Shift+Enter for a new line. Anyone can read and post. Guests appear in the online list once they have chatted. On phones, tapping a message shows its buttons.
 - **Comments / guestbook** on the gallery: same ownership model, edit and delete your own, report.
-- **Moderation:** report button, Founder dashboard reports queue, delete any message or comment, purge old chat, ban/unban. A ban is enforced by the database rules, not just the UI.
+- **Moderation:** report button, Founder dashboard reports queue, delete any message or comment, purge old chat, and ban/unban (⛔ next to any message, comment or report). A ban is enforced by the database rules, not just the UI. *Limit:* a guest ban applies to that browser's guest ID, so a determined person can return by clearing their browser data or using another device. Rate limits and delete-on-sight still apply to them.
 - **Spam protection:** server-enforced rate limits (chat 2 s, comments 15 s, reports 10 s), length limits, a link and repeated-character filter, and duplicate-message blocking.
 - **Ownership is enforced by the rules.** Users cannot edit or delete anyone else's content, profile, favorites or presence. Tested.
 
@@ -121,7 +123,8 @@ Deployment and the steps that need your Firebase or Cloudflare account are in **
 | `progressier.js` | Unreferenced third-party service-worker import (security and perf risk). |
 | `docs/firebase-database-rules.json` | Outdated and conflicting copy of the rules. `firebase-rules.json` is now the only source. |
 | Chat "auto-delete old messages" | It could never work from a visitor's browser. It is replaced by the Founder's **Purge** button. |
-| Anonymous chat posting and comments without auth | Replaced by real accounts (see S1). Old messages and comments are preserved and still displayed. |
+| Unauthenticated chat posting (anyone could write anything as anyone) | Replaced by guest IDs with rules-enforced ownership, rate limits, bans and reserved names (see S1). Old messages and comments are preserved and still displayed. |
+| Visitor accounts (registration, Google sign-in, member profiles, synced playlists) | Removed at your request: visitors use the site without signing in. Only the Founder signs in. |
 
 ---
 
@@ -147,7 +150,7 @@ The tests caught these:
 | Suite | Command | Result |
 |-------|---------|--------|
 | Worker (token verification with real RS256 signatures, permissions, validation, CORS, delete prefixes) | `cd upload-worker && npm test` | **10 / 10 pass** |
-| Database rules against the Firebase emulator (every path: auth, ownership, validation, rate limits, bans, legacy data, default-deny) | `cd tests && npm run test:rules` | **14 / 14 pass** |
+| Database rules against the Firebase emulator (every path: guests, ownership, reserved names, validation, rate limits, bans, legacy data, default-deny) | `cd tests && npm run test:rules` | **15 / 15 pass** |
 | Syntax: every JS file, inline script and JSON file | `cd tests && npm run test:syntax` | **OK (68 files)** |
 | Links: every href, src, import, data-page module, manifest and SW precache entry | `cd tests && npm run test:links` | **OK (13 pages, 21 modules)** |
 | End-to-end in Chromium against the Firebase Auth and Database emulators running the production rules (details below) | `cd tests && npm run test:e2e` | **10 / 10 pass** (two consecutive full runs plus a final one) |
@@ -157,9 +160,10 @@ The end-to-end suite covers:
 - music continuing across navigation and restoring after a reload
 - library search, sort, favorites, playlists and recently played
 - full player: shuffle, repeat, queue and seek
-- registration, profile edit and comments with ownership and rate limit
-- two-user real-time chat with presence, reactions, report, rate limit, delete and a read-only guest
-- Founder dashboard: gating, upload, edit, reports and ban enforcement
+- no sign-in prompts for visitors; guest comments with a remembered name, reserved-name refusal, ownership (also across a reload and against another visitor) and rate limit
+- two-guest real-time chat with presence, reactions, report, rate limit and delete, plus a brand-new visitor who can write straight away
+- Founder dashboard: gating, upload, edit, reports, banning a guest from their message (then enforced in chat and the guestbook), and the Founder profile
+- tapping a message on a phone to show its buttons
 - mobile drawer and no overflow on all pages
 - legacy redirects, the 404 page and the offline service worker
 - **zero console errors or CSP violations** across all of the above
@@ -168,6 +172,5 @@ Screenshots (desktop and 390 px mobile for every page) are written to `tests/scr
 
 ### Not tested here (and why)
 - **The live Firebase project and the deployed Cloudflare Worker / R2.** This environment has no access to your accounts. Uploads were tested against a stub Worker in the browser tests and against a mocked R2 bucket in the Worker tests.
-- **Google sign-in.** It needs the real Google popup and the provider enabled in your project.
 - **The tawk.to live-chat widget** (third-party, blocked in tests), and the Spotify and YouTube embeds.
 - Real iOS Safari or Android devices. Mobile was tested with Chromium phone emulation.

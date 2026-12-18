@@ -150,7 +150,7 @@ export function init(main) {
   }
 
   function guestNote() {
-    return signedIn ? null : h("p", { class: "muted small" }, "Saved on this device. ", h("a", { href: "login.html?next=music.html%23" + tab }, "Sign in"), " to sync across devices.");
+    return signedIn ? null : h("p", { class: "muted small" }, "Saved on this device — no account needed.");
   }
 
   function render() {

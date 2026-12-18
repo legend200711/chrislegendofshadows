@@ -2,7 +2,7 @@
  * reporting, and Founder moderation (delete any, ban). All permissions enforced in firebase-rules.json. */
 import { db, ref, query, orderByChild, limitToLast, onValue, update, set, remove, push,
   serverTimestamp, onDisconnect } from "../firebase.js";
-import { onSession, session, displayName } from "../auth.js";
+import { onSession, session, displayName, isGuest, guestName, setGuestName, ensureGuest, reservedName } from "../auth.js";
 import { report } from "../comments.js";
 import { h, icon, toast, dialog, avatarSrc, spamCheck, timeAgo, isDenied } from "../util.js";
 import { CHAT_ROOMS } from "../config.js";
@@ -42,6 +42,15 @@ export function init(main) {
       feed, composeWrap, pill));
   const mobileOnline = root.querySelector(".mobile-online");
 
+  // Touch screens have no hover: tap a message to show its react / edit / report buttons.
+  let openKey = null;
+  feed.addEventListener("click", e => {
+    if (e.target.closest("button, a")) return;
+    const m = e.target.closest(".msg[data-key]"); if (!m) return;
+    openKey = openKey === m.dataset.key ? null : m.dataset.key;
+    feed.querySelectorAll(".msg.tools-open").forEach(x => x.classList.remove("tools-open"));
+    if (openKey) m.classList.add("tools-open");
+  });
   feed.addEventListener("scroll", () => {
     atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
     if (atBottom) { unread = 0; pill.hidden = true; }
@@ -51,12 +60,11 @@ export function init(main) {
   /* ── Compose ── */
   function renderCompose(s) {
     composeWrap.replaceChildren();
-    if (!s.user || s.user.isAnonymous) {
-      composeWrap.append(h("div", { class: "chat-gate" }, h("span", { class: "muted" }, "You're reading as a guest. "),
-        h("a", { class: "btn btn-sm btn-glow", href: "login.html?next=chat.html" }, "Sign in to chat")));
-      return;
-    }
-    if (s.banned) { composeWrap.append(h("div", { class: "chat-gate muted" }, "Your account has been restricted from chatting.")); return; }
+    if (s.banned) { composeWrap.append(h("div", { class: "chat-gate muted" }, "You've been restricted from chatting.")); return; }
+    // Guests chat by just choosing a name (remembered on this device) — no sign-in screen.
+    nameIn = isGuest() ? h("input", { class: "field chat-name", id: "chatName", maxlength: 40, autocomplete: "nickname", placeholder: "Your name",
+      "aria-label": "Your name", value: guestName(), onchange: () => { const n = nameIn.value.trim(); if (n.length >= 2 && !reservedName(n)) { setGuestName(n); joinPresence(); } } }) : null;
+    if (nameIn) composeWrap.append(h("div", { class: "chat-as row center gap-sm" }, h("label", { class: "muted small", for: "chatName" }, "Chatting as"), nameIn));
     const ta = h("textarea", { class: "field grow", rows: 1, maxlength: MAX, placeholder: `Message #${room.toLowerCase()}…`, "aria-label": "Message" });
     const pop = h("div", { class: "emoji-pop glass", hidden: true },
       ...EMOJIS.map(e => h("button", { type: "button", "aria-label": `Insert ${e}`, onclick: () => { insert(ta, e); pop.hidden = true; ta.focus(); } }, e)));
@@ -74,15 +82,23 @@ export function init(main) {
     ta.selectionStart = ta.selectionEnd = a + text.length;
   }
 
-  let lastSent = "";
+  let lastSent = "", nameIn = null;
   async function send(ta, btn) {
     const text = ta.value.trim();
     if (!text) return;
+    if (nameIn) {
+      const n = nameIn.value.trim();
+      if (n.length < 2) { toast("Choose a name first (at least 2 characters).", "error"); return nameIn.focus(); }
+      if (reservedName(n)) { toast("That name is reserved — please pick another.", "error"); return nameIn.focus(); }
+      setGuestName(n);
+    }
     const spam = spamCheck(text);
     if (spam) return toast(spam, "error");
     if (text === lastSent) return toast("You just sent that.", "info");
     btn.disabled = true;
     try {
+      if (!session.user) await ensureGuest(); // presence joins via the session listener
+      if (session.banned) { toast("You've been restricted from chatting.", "error"); return; }
       const key = push(ref(db, `rooms/${room}/messages`)).key;
       const m = { uid: session.user.uid, name: displayName(), message: text.slice(0, MAX), time: serverTimestamp() };
       if (session.profile?.photoURL?.startsWith("https://")) m.photoURL = session.profile.photoURL;
@@ -95,7 +111,7 @@ export function init(main) {
     } catch (e) {
       console.warn(e);
       if (!ta.value) ta.value = text;
-      toast(isDenied(e) ? "Slow down — wait a moment between messages." : "Message failed to send. Check your connection.", "error");
+      toast(e?.code === "auth/operation-not-allowed" ? "Chat isn't switched on yet — please try again later." : isDenied(e) ? "Slow down — wait a moment between messages." : "Message failed to send. Check your connection.", "error");
     } finally { btn.disabled = false; ta.focus(); }
   }
 
@@ -114,7 +130,7 @@ export function init(main) {
       const cont = prev && prev.uid && prev.uid === m.uid && (m.time - prev.time) < 5 * 60 * 1000;
       prev = m;
       const tools = h("div", { class: "msg-tools" });
-      if (session.user && !session.user.isAnonymous && !session.banned) {
+      if (!session.banned) {
         for (const [id, emo] of Object.entries(REACTIONS).slice(0, 3))
           tools.append(h("button", { class: "icon-btn sm", type: "button", "aria-label": `React ${emo}`, onclick: () => react(key, id) }, emo));
       }
@@ -122,7 +138,7 @@ export function init(main) {
         h("button", { class: "icon-btn sm", type: "button", "aria-label": "Edit message", html: icon("edit"), onclick: () => editMsg(key, m) }));
       if (mine || session.isAdmin) tools.append(
         h("button", { class: "icon-btn sm", type: "button", "aria-label": "Delete message", html: icon("trash"), onclick: () => deleteMsg(key) }));
-      if (session.user && !mine && !session.user.isAnonymous) tools.append(
+      if (!mine) tools.append(
         h("button", { class: "icon-btn sm", type: "button", "aria-label": "Report message", html: icon("flag"), onclick: () => report("chat", `rooms/${room}/messages/${key}`) }));
       if (session.isAdmin && m.uid && !mine) tools.append(
         h("button", { class: "icon-btn sm", type: "button", "aria-label": `Ban ${m.name}`, title: "Ban user", onclick: () => banUser(m.uid, m.name) }, "⛔"));
@@ -132,8 +148,8 @@ export function init(main) {
         const users = Object.keys(r[id]); const me = session.user && users.includes(session.user.uid);
         return h("button", { class: `react${me ? " mine" : ""}`, type: "button", "aria-pressed": me, "aria-label": `${emo} ${users.length}`, onclick: () => react(key, id) }, emo, String(users.length));
       }));
-      const name = m.uid ? h("a", { class: "msg-name", href: `profile.html?u=${encodeURIComponent(m.uid)}` }, m.name || "Shadow") : h("span", { class: "msg-name" }, m.name || "Shadow");
-      feed.append(h("div", { class: `msg${mine ? " mine" : ""}${cont ? " cont" : ""}` },
+      const name = h("span", { class: "msg-name" }, m.name || "Shadow");
+      feed.append(h("div", { class: `msg${mine ? " mine" : ""}${cont ? " cont" : ""}${key === openKey ? " tools-open" : ""}`, "data-key": key },
         h("img", { class: "avatar avatar-sm", alt: "", loading: "lazy", src: avatarSrc({ photoURL: m.photoURL, displayName: m.name }, m.uid || key) }),
         h("div", { style: { minWidth: 0 } },
           h("div", { class: "msg-head" }, name, h("time", { class: "muted tiny", datetime: new Date(m.time || 0).toISOString(), title: new Date(m.time || 0).toLocaleString() }, timeAgo(m.time)),
@@ -146,7 +162,8 @@ export function init(main) {
   }
 
   async function react(key, id) {
-    if (!session.user) return;
+    try { await ensureGuest(); } catch { return toast("Couldn't react.", "error"); }
+    if (session.banned) return;
     const r = ref(db, `rooms/${room}/reactions/${key}/${id}/${session.user.uid}`);
     const has = reactions[key]?.[id]?.[session.user.uid];
     (has ? remove(r) : set(r, true)).catch(() => toast("Couldn't react.", "error"));
@@ -178,16 +195,16 @@ export function init(main) {
     mobileOnline.textContent = `${list.length} online`;
     onlineList.replaceChildren(...(list.length ? list.map(([uid, p]) => h("li", {},
       h("span", { class: "dot" }), h("img", { class: "avatar", style: { width: "26px", height: "26px" }, alt: "", src: avatarSrc({ photoURL: p.photoURL, displayName: p.name }, uid) }),
-      h("a", { href: `profile.html?u=${encodeURIComponent(uid)}` }, p.name))) : [h("li", { class: "muted small" }, "Nobody signed in here yet.")]));
+      h("span", {}, p.name))) : [h("li", { class: "muted small" }, "Nobody here yet — say hello!")]));
   }
   function joinPresence() {
     leavePresence();
     const s = session;
-    if (!s.user || s.user.isAnonymous) return;
+    if (!s.user) return; // guests appear once they've chatted (that's when their guest ID is created)
     const pRef = ref(db, `rooms/${room}/presence/${s.user.uid}`);
     const write = () => {
       const p = { name: displayName(), ts: serverTimestamp() };
-      if (s.profile?.photoURL?.startsWith("https://")) p.photoURL = s.profile.photoURL;
+      if (!isGuest() && s.profile?.photoURL?.startsWith("https://")) p.photoURL = s.profile.photoURL;
       set(pRef, p).catch(() => {});
     };
     onDisconnect(pRef).remove().catch(() => {});
@@ -223,7 +240,8 @@ export function init(main) {
   let composeSig = null; // rebuild the composer only when who-can-post changes, never mid-typing
   let presenceSig = null;
   const offSession = onSession(s => {
-    const sig = `${s.ready}|${s.user?.uid}|${s.user?.isAnonymous}|${s.banned}`;
+    // a guest's invisible ID appearing on first message must not rebuild the composer
+    const sig = `${s.ready}|${isGuest() ? "guest" : s.user.uid}|${s.banned}`;
     if (sig !== composeSig) { composeSig = sig; renderCompose(s); }
     const pSig = `${s.user?.uid}|${s.profile?.displayName}|${s.profile?.photoURL}`;
     if (pSig !== presenceSig) { presenceSig = pSig; joinPresence(); }

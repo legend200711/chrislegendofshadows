@@ -41,7 +41,7 @@ function renderHeader() {
       h("span", { class: "brand-text" }, h("span", { class: "brand-name" }, "Chris"), h("span", { class: "brand-sub" }, "Legend of Shadows"))),
     h("nav", { class: "nav-desktop", "aria-label": "Main" }, ...links),
     h("div", { class: "header-actions" },
-      h("div", { id: "accountSlot", class: "account-slot" }, h("a", { href: "login.html", class: "btn btn-sm btn-glow" }, "Sign in")),
+      h("div", { id: "accountSlot", class: "account-slot" }),
       h("button", { class: "icon-btn menu-btn", id: "menuBtn", "aria-label": "Open menu", "aria-expanded": "false", "aria-controls": "drawer", html: icon("menu") })),
   );
 
@@ -91,7 +91,8 @@ function renderFooter() {
       h("div", { class: "footer-social" },
         ...SOCIAL.map(s => h("a", { href: s.url, target: "_blank", rel: "noopener", class: "chip" }, s.label)),
         h("button", { class: "chip chip-accent", type: "button", onclick: openLiveChat }, "Contact"))),
-    h("div", { class: "footer-base small muted" }, `© ${new Date().getFullYear()} ${ARTIST}. All rights reserved.`));
+    h("div", { class: "footer-base small muted row between center" }, h("span", {}, `© ${new Date().getFullYear()} ${ARTIST}. All rights reserved.`),
+      h("a", { class: "founder-link", href: "login.html?next=music-library-admin.html", title: "Founder sign in", "aria-label": "Founder sign in" }, "☽")));
 }
 
 /* Account UI (filled once auth loads) */
@@ -99,12 +100,9 @@ function renderAccount(s) {
   const slot = $("#accountSlot"), da = $("#drawerAccount");
   if (!slot) return;
   slot.innerHTML = ""; da.innerHTML = "";
-  const next = encodeURIComponent(pageFile() + location.search);
-  if (!s.user || s.user.isAnonymous) {
-    slot.append(h("a", { href: `login.html?next=${next}`, class: "btn btn-sm btn-glow" }, "Sign in"));
-    da.append(h("a", { href: `login.html?next=${next}`, class: "btn btn-primary btn-block" }, "Sign in / Join"));
-    return;
-  }
+  // Visitors never need to sign in (they chat and comment as guests), so there is no Sign in button.
+  // Only the Founder signs in, via the discreet ☽ link in the footer.
+  if (!s.user || s.user.isAnonymous) return;
   const name = s.profile?.displayName || s.user.displayName || "Me";
   const img = h("img", { class: "avatar avatar-sm", alt: "", src: avatarSrc(s.profile || { displayName: name }, s.user.uid) });
   const menu = h("div", { class: "menu glass", role: "menu", hidden: true },
@@ -279,7 +277,7 @@ function registerSW() {
     auth.onSession(renderAccount);
   } catch (err) {
     console.error("live features failed to load", err);
-    document.body.append(h("div", { class: "offline-bar" }, "Live features (music, chat, accounts) couldn't load. Check your connection and refresh."));
+    document.body.append(h("div", { class: "offline-bar" }, "Live features (music, chat, comments) couldn't load. Check your connection and refresh."));
   }
   await bootPage(main);
   registerSW();

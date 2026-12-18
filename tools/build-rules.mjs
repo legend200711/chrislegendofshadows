@@ -18,6 +18,11 @@ const str = (p, min, max) => `newData.child('${p}').isString() && newData.child(
 const httpsUrl = (max = 600) => `newData.isString() && newData.val().length <= ${max} && newData.val().beginsWith('https://')`;
 const no = { ".validate": false };
 
+/** Visitors post as guests (anonymous Firebase auth, no sign-in screen), so the display name is free text.
+ *  Names that would impersonate the artist or staff are reserved for the Founder. */
+const RESERVED = "/^ *(.*chris.*legend.*|.*legend of shadows.*|chris|the founder|founder|admin|administrator|moderator|mod|staff|official) *$/";
+const nameOk = (p) => `(${admin} || !newData.child('${p}').val().toLowerCase().matches(${RESERVED}))`;
+
 /** Rate limit: the write must also stamp rateLimits/<uid>/<kind> = now (which itself enforces spacing). */
 const stamped = (kind, depth) => `newData${".parent()".repeat(depth)}.child('rateLimits').child(auth.uid).child('${kind}').val() === now`;
 
@@ -26,8 +31,8 @@ function postRules({ textMax, depth, kind, extraWrite = "true" }) {
   return {
     ".write": [
       `${signedIn} && ${extraWrite} && (`,
-      // create: must be your own post, full account, not banned
-      `(!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && ${fullAccount} && ${notBanned})`,
+      // create: must be your own post (guest or account), not banned
+      `(!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && ${notBanned})`,
       // edit / delete your own
       ` || (data.exists() && data.child('uid').val() === auth.uid && (!newData.exists() || (newData.child('uid').val() === auth.uid && ${notBanned})))`,
       // admin may delete anything
@@ -36,6 +41,8 @@ function postRules({ textMax, depth, kind, extraWrite = "true" }) {
     ].join(""),
     ".validate": [
       `newData.hasChildren(['uid','name','message','time']) && ${str("name", 1, 40)} && ${str("message", 1, textMax)} && newData.child('time').isNumber()`,
+      // new posts: no reserved names; edits: the author name cannot change
+      ` && ((!data.exists() && ${nameOk("name")}) || (data.exists() && newData.child('name').val() === data.child('name').val()))`,
       ` && ((!data.exists() && newData.child('time').val() === now && ${stamped(kind, depth)})`,
       ` || (data.exists() && newData.child('time').val() === data.child('time').val()))`,
     ].join(""),
@@ -81,7 +88,7 @@ const rules = {
             ".write": `${signedIn} && !newData.exists() && (${admin} || root.child('rooms').child($room).child('messages').child($msg).child('uid').val() === auth.uid)`,
             $emoji: {
               $uid: {
-                ".write": `${fullAccount} && auth.uid === $uid && ${notBanned} && $emoji.matches(/^(fire|laugh|skull|heart|bolt)$/) && root.child('rooms').child($room).child('messages').child($msg).exists()`,
+                ".write": `${signedIn} && auth.uid === $uid && ${notBanned} && $emoji.matches(/^(fire|laugh|skull|heart|bolt)$/) && root.child('rooms').child($room).child('messages').child($msg).exists()`,
                 ".validate": "newData.val() === true",
               },
             },
@@ -91,7 +98,7 @@ const rules = {
           ".read": true,
           $uid: {
             ".write": `${signedIn} && $room.matches(${ROOMS}) && (auth.uid === $uid || (!newData.exists() && ${admin}))`,
-            ".validate": `newData.hasChildren(['name','ts']) && ${str("name", 1, 40)} && newData.child('ts').isNumber()`,
+            ".validate": `newData.hasChildren(['name','ts']) && ${str("name", 1, 40)} && ${nameOk("name")} && newData.child('ts').isNumber()`,
             name: {}, ts: {}, photoURL: { ".validate": httpsUrl() }, $other: no,
           },
         },
@@ -126,7 +133,7 @@ const rules = {
     userData: {
       $uid: {
         ".read": `${signedIn} && auth.uid === $uid`,
-        ".write": `${signedIn} && auth.uid === $uid`,
+        ".write": `${fullAccount} && auth.uid === $uid`, // guests keep favorites/playlists on their device
         favorites: { $track: { ".validate": "$track.length <= 64 && newData.isNumber()" } },
         recent: { $track: { ".validate": "$track.length <= 64 && newData.isNumber()" } },
         playlists: {
@@ -158,7 +165,7 @@ const rules = {
       ".read": admin,
       ".indexOn": ["time"],
       $id: {
-        ".write": `(!data.exists() && newData.child('uid').val() === auth.uid && ${fullAccount} && ${notBanned}) || (!newData.exists() && ${admin})`,
+        ".write": `(${signedIn} && !data.exists() && newData.child('uid').val() === auth.uid && ${notBanned}) || (!newData.exists() && ${admin})`,
         ".validate": `newData.hasChildren(['uid','type','path','time']) && newData.child('type').isString() && newData.child('type').val().matches(/^(chat|comment|user)$/) && ${str("path", 1, 200)} && newData.child('time').val() === now && ${stamped("report", 2)}`,
         uid: { ".validate": "newData.isString()" }, type: {}, path: {}, time: {},
         reason: { ".validate": "newData.isString() && newData.val().length <= 300" },
