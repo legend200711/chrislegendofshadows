@@ -109,14 +109,14 @@ async function newPage({ mobile = false, label = "" } = {}) {
   return page;
 }
 
-async function register(page, name, email, password = "password-123") {
-  await page.goto(`${BASE}/login.html?mode=register&next=profile.html`);
-  await page.fill("#authName", name);
-  await page.fill("#authEmail", email);
-  await page.fill("#authPass", password);
-  await page.click("button[type=submit]");
-  await page.waitForURL(/profile\.html/);
-  await page.waitForSelector(`h1:has-text("${name}")`);
+/** Post a chat message as a guest: no sign-in screen, just a name. */
+async function guestChat(page, name, text) {
+  await page.goto(BASE + "/chat.html");
+  await page.waitForSelector("#chatName");
+  await page.fill("#chatName", name);
+  await page.fill(".chat-compose textarea", text);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(`.msg:has-text(${JSON.stringify(text)})`);
 }
 
 /* ═══════════════════ Tests ═══════════════════ */
@@ -224,21 +224,26 @@ test("full player: shuffle, repeat, queue, seek", async () => {
   await page.context().close();
 });
 
-test("registration, profile edit, comments with ownership, legacy protection", async () => {
+test("no sign-in screen for visitors; guest comments with ownership, reserved names, legacy protection", async () => {
   const page = await newPage({ label: "alice" });
-  await register(page, "Alice Shadow", "alice@test.dev");
-  await page.fill("#pfBio", "Night owl. Wolf enthusiast.");
-  await page.click("button:has-text('Save profile')");
-  await page.waitForSelector(".form-msg.success:has-text('Profile saved')");
-  const prof = await dbGet("users");
-  const [aliceUid] = Object.entries(prof).find(([, u]) => u.displayName === "Alice Shadow");
-  assert.equal(prof[aliceUid].bio, "Night owl. Wolf enthusiast.");
-
-  await page.click(".nav-desktop a[href='gallery.html']");
+  await page.goto(BASE + "/gallery.html");
   await page.waitForSelector("#commentsRoot textarea");
+  // nothing asks visitors to sign in
+  assert.equal(await page.locator("header a:has-text('Sign in'), #drawer a:has-text('Sign in'), main a[href^='login.html']").count(), 0, "no sign-in prompts");
+  assert.equal(await page.locator("footer a.founder-link[href^='login.html']").count(), 1, "discreet Founder link");
+  // a reserved name is refused (client check; the rules enforce it too)
+  await page.fill("#commentName", "Chris");
+  await page.fill("#commentsRoot textarea", "Pretending to be the artist");
+  await page.click("#commentsRoot button[type=submit]");
+  await page.waitForSelector(".form-msg.error:has-text('reserved')");
+  assert.equal(await dbGet("comments").then(c => Object.values(c).some(x => x.message.includes("Pretending"))), false);
+
+  await page.fill("#commentName", "Alice Shadow");
   await page.fill("#commentsRoot textarea", "First comment from Alice!");
   await page.click("#commentsRoot button[type=submit]");
   await page.waitForSelector(".comment:has-text('First comment from Alice!')");
+  const saved = Object.values(await dbGet("comments")).find(c => c.message === "First comment from Alice!");
+  assert.ok(saved?.uid && saved.name === "Alice Shadow", "saved with the guest's ID and chosen name");
   const mine = page.locator(".comment:has-text('First comment from Alice!')");
   assert.equal(await mine.locator("button[aria-label='Delete message']").count(), 1, "can delete own");
   const legacy = page.locator(".comment:has-text('Legacy comment')");
@@ -247,26 +252,36 @@ test("registration, profile edit, comments with ownership, legacy protection", a
   await page.fill("#commentsRoot textarea", "Second one right away");
   await page.click("#commentsRoot button[type=submit]");
   await page.waitForSelector(".form-msg.error:has-text('wait')");
+  assert.equal(await page.inputValue("#commentsRoot textarea"), "Second one right away", "refused text kept");
   // edit own
   await mine.locator("button[aria-label='Edit your message']").click();
   await page.fill("dialog textarea", "Edited comment from Alice");
   await page.click("dialog button[type=submit]");
   await page.waitForSelector(".comment:has-text('Edited comment from Alice')");
+  // the name is remembered on this device, and ownership survives a reload
+  await page.reload();
+  await page.waitForSelector(".comment:has-text('Edited comment from Alice')");
+  assert.equal(await page.inputValue("#commentName"), "Alice Shadow");
+  assert.equal(await page.locator(".comment:has-text('Edited comment from Alice') button[aria-label='Delete message']").count(), 1);
+  // another visitor cannot touch it
+  const other = await newPage({ label: "alice-other" });
+  await other.goto(BASE + "/gallery.html");
+  await other.waitForSelector(".comment:has-text('Edited comment from Alice')");
+  assert.equal(await other.locator(".comment:has-text('Edited comment from Alice') button[aria-label='Delete message']").count(), 0);
+  assert.equal(await other.locator(".comment:has-text('Edited comment from Alice') button[aria-label='Report message']").count(), 1);
   await page.screenshot({ path: join(SHOTS, "gallery-desktop.png"), fullPage: true });
-  await page.context().close();
+  await Promise.all([page.context().close(), other.context().close()]);
 });
 
 test("chat: real-time between two users, ownership, reactions, rate limit, reports", async () => {
   const a = await newPage({ label: "chat-a" });
   const b = await newPage({ label: "chat-b" });
-  await register(a, "Raven", "raven@test.dev");
-  await register(b, "Bolt", "bolt@test.dev");
-  await a.goto(BASE + "/chat.html"); await b.goto(BASE + "/chat.html");
-  await a.waitForSelector(".chat-compose textarea"); await b.waitForSelector(".chat-compose textarea");
-  await a.fill(".chat-compose textarea", "Hello from Raven ⚡");
-  await a.keyboard.press("Enter");
+  await b.goto(BASE + "/chat.html");
+  await b.waitForSelector("#chatName");
+  await b.fill("#chatName", "Bolt"); await b.dispatchEvent("#chatName", "change");
+  await guestChat(a, "Raven", "Hello from Raven ⚡");
   await b.waitForSelector(".msg:has-text('Hello from Raven')", { timeout: 10000 });
-  // online presence
+  // online presence (guests appear once they've chatted)
   await b.waitForSelector(".online-list li:has-text('Raven')");
   // Bolt cannot edit/delete Raven's message, but can react and report
   const m = b.locator(".msg:has-text('Hello from Raven')");
@@ -295,18 +310,19 @@ test("chat: real-time between two users, ownership, reactions, rate limit, repor
   await a.locator(".msg:has-text('Hello from Raven') button[aria-label='Delete message']").click();
   await a.click("dialog button[type=submit]");
   await b.waitForSelector(".msg:has-text('Hello from Raven')", { state: "detached", timeout: 10000 });
-  // guest sees read-only chat
+  // a brand-new visitor can write straight away — no sign-in gate
   const g = await newPage({ label: "chat-guest" });
   await g.goto(BASE + "/chat.html");
-  await g.waitForSelector(".chat-gate a:has-text('Sign in to chat')");
+  await g.waitForSelector("#chatName");
+  assert.equal(await g.locator(".chat-gate").count(), 0);
   await a.screenshot({ path: join(SHOTS, "chat-desktop.png") });
   await Promise.all([a.context().close(), b.context().close(), g.context().close()]);
 });
 
 test("Founder dashboard: gated, upload, edit, moderation, ban", async () => {
-  // non-founder is refused
+  // a guest who chatted is refused the dashboard
   const u = await newPage({ label: "nonadmin" });
-  await register(u, "Mallory", "mallory@test.dev");
+  await guestChat(u, "Mallory", "buy cheap followers here");
   await u.goto(BASE + "/music-library-admin.html");
   await u.waitForSelector("h2:has-text('Founder access only')");
 
@@ -334,15 +350,29 @@ test("Founder dashboard: gated, upload, edit, moderation, ban", async () => {
   // moderation: the report from the chat test is visible; ban Mallory
   await page.click("[data-tab=community]");
   await page.waitForSelector("li:has-text('test report')");
-  await page.click("[data-tab=users]");
-  await page.click(".admin-item:has-text('Mallory') button:has-text('Ban')");
+  // guests have no account, so they're banned from their message
+  await page.click(".admin-item:has-text('buy cheap followers') button[aria-label='Ban Mallory']");
   await page.click("dialog button[type=submit]");
-  await page.waitForSelector(".admin-item:has-text('Mallory') .badge:has-text('banned')");
+  await page.click("[data-tab=users]");
+  await page.waitForSelector(".admin-item:has-text('Mallory') button:has-text('Unban')");
   await page.screenshot({ path: join(SHOTS, "admin-desktop.png"), fullPage: true });
-  // banned user is restricted in chat
+  // the banned guest is restricted in chat and in the guestbook (same browser = same guest ID)
   await u.goto(BASE + "/chat.html");
   await u.waitForSelector(".chat-gate:has-text('restricted')");
-  await Promise.all([page.context().close(), u.context().close()]);
+  await u.goto(BASE + "/gallery.html");
+  await u.waitForSelector("#commentsRoot .empty:has-text(\"can't post\")");
+  // the Founder still has a profile page (picture, name, bio)
+  await page.goto(BASE + "/profile.html");
+  await page.fill("#pfBio", "Composer of shadows.");
+  await page.click("button:has-text('Save profile')");
+  await page.waitForSelector(".form-msg.success:has-text('Profile saved')");
+  const prof = Object.values(await dbGet("users")).find(x => x.bio === "Composer of shadows.");
+  assert.equal(prof?.displayName, "Chris");
+  // a visitor opening the profile page is told no account is needed
+  const v = await newPage({ label: "visitor-profile" });
+  await v.goto(BASE + "/profile.html");
+  await v.waitForSelector("h1:has-text('No account needed')");
+  await Promise.all([page.context().close(), u.context().close(), v.context().close()]);
 });
 
 test("mobile: drawer navigation, no horizontal overflow on any page, screenshots", async () => {
@@ -361,6 +391,13 @@ test("mobile: drawer navigation, no horizontal overflow on any page, screenshots
   await page.click(".drawer-link[href='music.html']");
   await page.waitForURL(/music\.html/);
   assert.equal(await page.locator("#drawer").isHidden(), true);
+  // touch: message buttons stay hidden until the message is tapped
+  await page.goto(BASE + "/chat.html");
+  const msg = page.locator(".msg:has-text('legacy chat message')");
+  await msg.waitFor();
+  assert.equal(await msg.locator("button[aria-label='Report message']").isVisible(), false);
+  await msg.locator(".msg-text").tap();
+  assert.equal(await msg.locator("button[aria-label='Report message']").isVisible(), true);
   await page.context().close();
 });
 

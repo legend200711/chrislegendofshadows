@@ -22,11 +22,11 @@ export function init(main) {
     if (!s.ready) return;
     if (!s.user || s.user.isAnonymous) {
       root.replaceChildren(h("div", { class: "auth-gate" }, h("div", { class: "glass card card-glow center-text", style: { maxWidth: "480px" } },
-        h("h1", { class: "gradient-text", style: { fontSize: "1.8rem" } }, "Your Legend profile"),
-        h("p", { class: "muted" }, "Sign in to set your picture and bio, chat with the community, and sync favorites and playlists across devices."),
+        h("h1", { class: "gradient-text", style: { fontSize: "1.8rem" } }, "No account needed"),
+        h("p", { class: "muted" }, "Just pick a name when you chat or leave a comment. Your favorites and playlists are saved on this device."),
         h("div", { class: "row gap", style: { justifyContent: "center" } },
-          h("a", { class: "btn btn-primary", href: "login.html?next=profile.html" }, "Sign in"),
-          h("a", { class: "btn", href: "login.html?mode=register&next=profile.html" }, "Create account")))));
+          h("a", { class: "btn btn-primary", href: "chat.html" }, "Join the chat"),
+          h("a", { class: "btn", href: "music.html#playlists" }, "My playlists")))));
       return;
     }
     const p = s.profile || { displayName: s.user.displayName || "Shadow" };

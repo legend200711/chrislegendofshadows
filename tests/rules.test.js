@@ -21,14 +21,15 @@ const pw = { firebase: { sign_in_provider: "password" } };
 const db = {
   anon: () => env.unauthenticatedContext().database(),
   guest: () => env.authenticatedContext("guest", { firebase: { sign_in_provider: "anonymous" } }).database(),
+  guest2: () => env.authenticatedContext("guest2", { firebase: { sign_in_provider: "anonymous" } }).database(),
   alice: () => env.authenticatedContext("alice", { email: "alice@x.com", ...pw }).database(),
   bob: () => env.authenticatedContext("bob", { email: "bob@x.com", ...pw }).database(),
   admin: () => env.authenticatedContext("founder", { email: FOUNDER, ...pw }).database(),
 };
 const seed = fn => env.withSecurityRulesDisabled(ctx => fn(ctx.database()));
 
-const chat = (d, uid, key, message = "hello", room = "LOBBY") => update(ref(d), {
-  [`rooms/${room}/messages/${key}`]: { uid, name: uid, message, time: serverTimestamp() },
+const chat = (d, uid, key, message = "hello", room = "LOBBY", name = uid) => update(ref(d), {
+  [`rooms/${room}/messages/${key}`]: { uid, name, message, time: serverTimestamp() },
   [`rateLimits/${uid}/chat`]: serverTimestamp(),
 });
 const comment = (d, uid, key, message = "nice") => update(ref(d), {
@@ -47,10 +48,11 @@ test("music & gallery: public read, admin-only write, validated", async () => {
   await assertSucceeds(remove(ref(db.admin(), "music/t1")));
 });
 
-test("chat: read public; post requires full account, own uid, room allow-list", async () => {
+test("chat: read public; post requires an identity (guest or account), own uid, room allow-list", async () => {
   await assertSucceeds(get(ref(db.anon(), "rooms/LOBBY/messages")));
-  await assertFails(chat(db.anon(), "anon", "m0"));
-  await assertFails(chat(db.guest(), "guest", "m0"));
+  await assertFails(chat(db.anon(), "anon", "m0"));                   // no identity at all
+  await assertSucceeds(chat(db.guest(), "guest", "g1"));              // invisible guest ID (no sign-in screen)
+  await assertFails(chat(db.guest2(), "guest", "g2"));                // guests cannot post as another guest
   await assertFails(chat(db.alice(), "bob", "m0"));                   // impersonation
   await assertFails(chat(db.alice(), "alice", "m0", "hi", "SECRET")); // unknown room
   await assertSucceeds(chat(db.alice(), "alice", "m1"));
@@ -80,6 +82,35 @@ test("chat: only the owner may edit/delete; admin may delete but not edit", asyn
   await assertFails(update(ref(db.alice(), "rooms/LOBBY/messages/m1"), { time: 1 }));
   await assertFails(update(ref(db.admin(), "rooms/LOBBY/messages/m1"), { message: "admin edit" }));
   await assertSucceeds(remove(ref(db.admin(), "rooms/LOBBY/messages/m1")));
+});
+
+test("guests: own their posts, cannot impersonate the artist/staff, can be banned", async () => {
+  await assertSucceeds(chat(db.guest(), "guest", "g1", "hi", "LOBBY", "Night Owl"));
+  // ownership between guests
+  await assertFails(update(ref(db.guest2(), "rooms/LOBBY/messages/g1"), { message: "pwned" }));
+  await assertFails(remove(ref(db.guest2(), "rooms/LOBBY/messages/g1")));
+  await assertSucceeds(update(ref(db.guest(), "rooms/LOBBY/messages/g1"), { message: "edited", edited: serverTimestamp() }));
+  // the author name can't be changed by editing
+  await assertFails(update(ref(db.guest(), "rooms/LOBBY/messages/g1"), { name: "Chris" }));
+  // reserved names are refused for everyone but the Founder
+  for (const name of ["Chris", "chris", " CHRIS ", "Chris Legend of Shadows", "chrislegendofshadows", "Founder", "Admin", "moderator"])
+    await assertFails(chat(db.guest2(), "guest2", "x" + name.length, "hi", "LOBBY", name), `reserved: ${name}`);
+  await assertSucceeds(chat(db.guest2(), "guest2", "ok1", "hi", "LOBBY", "Christina")); // ordinary names that contain "chris" are fine
+  await assertSucceeds(chat(db.admin(), "founder", "f1", "hello all", "LOBBY", "Chris"));
+  await assertFails(update(ref(db.guest()), { "rooms/LOBBY/presence/guest": { name: "Chris", ts: Date.now() } }));
+  // comments follow the same rules
+  await assertSucceeds(update(ref(db.guest()), { "comments/c1": { uid: "guest", name: "Night Owl", message: "wow", time: serverTimestamp() }, "rateLimits/guest/comment": serverTimestamp() }));
+  await assertFails(update(ref(db.guest2()), { "comments/c2": { uid: "guest2", name: "The Founder", message: "x", time: serverTimestamp() }, "rateLimits/guest2/comment": serverTimestamp() }));
+  // guests can react and report, and a ban applies to their guest ID
+  await assertSucceeds(set(ref(db.guest2(), "rooms/LOBBY/reactions/g1/fire/guest2"), true));
+  await assertSucceeds(update(ref(db.guest2()), { "reports/r1": { uid: "guest2", type: "chat", path: "rooms/LOBBY/messages/g1", reason: "spam", time: serverTimestamp() }, "rateLimits/guest2/report": serverTimestamp() }));
+  await assertSucceeds(set(ref(db.admin(), "moderation/bans/guest"), { time: Date.now(), name: "Night Owl" }));
+  await new Promise(r => setTimeout(r, 2100));
+  await assertFails(chat(db.guest(), "guest", "g3"));
+  await assertFails(set(ref(db.guest(), "rooms/LOBBY/reactions/ok1/fire/guest"), true));
+  // guests have no profile or synced data
+  await assertFails(set(ref(db.guest(), "users/guest"), { displayName: "x", createdAt: 1 }));
+  await assertFails(set(ref(db.guest(), "userData/guest/favorites/t1"), 1));
 });
 
 test("chat: legacy messages (no uid) can only be deleted by admin", async () => {

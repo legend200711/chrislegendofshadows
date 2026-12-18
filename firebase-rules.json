@@ -30,8 +30,8 @@
         "time"
       ],
       "$commentId": {
-        ".write": "auth != null && true && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('moderation').child('bans').child(auth.uid).exists()) || (data.exists() && data.child('uid').val() === auth.uid && (!newData.exists() || (newData.child('uid').val() === auth.uid && !root.child('moderation').child('bans').child(auth.uid).exists()))) || (!newData.exists() && (auth != null && auth.token.email === 'christijerina46@gmail.com')))",
-        ".validate": "newData.hasChildren(['uid','name','message','time']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && newData.child('message').isString() && newData.child('message').val().length >= 1 && newData.child('message').val().length <= 1000 && newData.child('time').isNumber() && ((!data.exists() && newData.child('time').val() === now && newData.parent().parent().child('rateLimits').child(auth.uid).child('comment').val() === now) || (data.exists() && newData.child('time').val() === data.child('time').val()))",
+        ".write": "auth != null && true && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && !root.child('moderation').child('bans').child(auth.uid).exists()) || (data.exists() && data.child('uid').val() === auth.uid && (!newData.exists() || (newData.child('uid').val() === auth.uid && !root.child('moderation').child('bans').child(auth.uid).exists()))) || (!newData.exists() && (auth != null && auth.token.email === 'christijerina46@gmail.com')))",
+        ".validate": "newData.hasChildren(['uid','name','message','time']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && newData.child('message').isString() && newData.child('message').val().length >= 1 && newData.child('message').val().length <= 1000 && newData.child('time').isNumber() && ((!data.exists() && ((auth != null && auth.token.email === 'christijerina46@gmail.com') || !newData.child('name').val().toLowerCase().matches(/^ *(.*chris.*legend.*|.*legend of shadows.*|chris|the founder|founder|admin|administrator|moderator|mod|staff|official) *$/))) || (data.exists() && newData.child('name').val() === data.child('name').val())) && ((!data.exists() && newData.child('time').val() === now && newData.parent().parent().child('rateLimits').child(auth.uid).child('comment').val() === now) || (data.exists() && newData.child('time').val() === data.child('time').val()))",
         "uid": {
           ".validate": "newData.isString() && newData.val().length <= 128"
         },
@@ -57,8 +57,8 @@
             "time"
           ],
           "$msg": {
-            ".write": "auth != null && $room.matches(/^(LOBBY|MUSIC|ART)$/) && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('moderation').child('bans').child(auth.uid).exists()) || (data.exists() && data.child('uid').val() === auth.uid && (!newData.exists() || (newData.child('uid').val() === auth.uid && !root.child('moderation').child('bans').child(auth.uid).exists()))) || (!newData.exists() && (auth != null && auth.token.email === 'christijerina46@gmail.com')))",
-            ".validate": "newData.hasChildren(['uid','name','message','time']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && newData.child('message').isString() && newData.child('message').val().length >= 1 && newData.child('message').val().length <= 500 && newData.child('time').isNumber() && ((!data.exists() && newData.child('time').val() === now && newData.parent().parent().parent().parent().child('rateLimits').child(auth.uid).child('chat').val() === now) || (data.exists() && newData.child('time').val() === data.child('time').val()))",
+            ".write": "auth != null && $room.matches(/^(LOBBY|MUSIC|ART)$/) && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && !root.child('moderation').child('bans').child(auth.uid).exists()) || (data.exists() && data.child('uid').val() === auth.uid && (!newData.exists() || (newData.child('uid').val() === auth.uid && !root.child('moderation').child('bans').child(auth.uid).exists()))) || (!newData.exists() && (auth != null && auth.token.email === 'christijerina46@gmail.com')))",
+            ".validate": "newData.hasChildren(['uid','name','message','time']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && newData.child('message').isString() && newData.child('message').val().length >= 1 && newData.child('message').val().length <= 500 && newData.child('time').isNumber() && ((!data.exists() && ((auth != null && auth.token.email === 'christijerina46@gmail.com') || !newData.child('name').val().toLowerCase().matches(/^ *(.*chris.*legend.*|.*legend of shadows.*|chris|the founder|founder|admin|administrator|moderator|mod|staff|official) *$/))) || (data.exists() && newData.child('name').val() === data.child('name').val())) && ((!data.exists() && newData.child('time').val() === now && newData.parent().parent().parent().parent().child('rateLimits').child(auth.uid).child('chat').val() === now) || (data.exists() && newData.child('time').val() === data.child('time').val()))",
             "uid": {
               ".validate": "newData.isString() && newData.val().length <= 128"
             },
@@ -82,7 +82,7 @@
             ".write": "auth != null && !newData.exists() && ((auth != null && auth.token.email === 'christijerina46@gmail.com') || root.child('rooms').child($room).child('messages').child($msg).child('uid').val() === auth.uid)",
             "$emoji": {
               "$uid": {
-                ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid && !root.child('moderation').child('bans').child(auth.uid).exists() && $emoji.matches(/^(fire|laugh|skull|heart|bolt)$/) && root.child('rooms').child($room).child('messages').child($msg).exists()",
+                ".write": "auth != null && auth.uid === $uid && !root.child('moderation').child('bans').child(auth.uid).exists() && $emoji.matches(/^(fire|laugh|skull|heart|bolt)$/) && root.child('rooms').child($room).child('messages').child($msg).exists()",
                 ".validate": "newData.val() === true"
               }
             }
@@ -92,7 +92,7 @@
           ".read": true,
           "$uid": {
             ".write": "auth != null && $room.matches(/^(LOBBY|MUSIC|ART)$/) && (auth.uid === $uid || (!newData.exists() && (auth != null && auth.token.email === 'christijerina46@gmail.com')))",
-            ".validate": "newData.hasChildren(['name','ts']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && newData.child('ts').isNumber()",
+            ".validate": "newData.hasChildren(['name','ts']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && ((auth != null && auth.token.email === 'christijerina46@gmail.com') || !newData.child('name').val().toLowerCase().matches(/^ *(.*chris.*legend.*|.*legend of shadows.*|chris|the founder|founder|admin|administrator|moderator|mod|staff|official) *$/)) && newData.child('ts').isNumber()",
             "name": {},
             "ts": {},
             "photoURL": {
@@ -141,7 +141,7 @@
     "userData": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid",
         "favorites": {
           "$track": {
             ".validate": "$track.length <= 64 && newData.isNumber()"
@@ -190,7 +190,7 @@
         "time"
       ],
       "$id": {
-        ".write": "(!data.exists() && newData.child('uid').val() === auth.uid && auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('moderation').child('bans').child(auth.uid).exists()) || (!newData.exists() && (auth != null && auth.token.email === 'christijerina46@gmail.com'))",
+        ".write": "(auth != null && !data.exists() && newData.child('uid').val() === auth.uid && !root.child('moderation').child('bans').child(auth.uid).exists()) || (!newData.exists() && (auth != null && auth.token.email === 'christijerina46@gmail.com'))",
         ".validate": "newData.hasChildren(['uid','type','path','time']) && newData.child('type').isString() && newData.child('type').val().matches(/^(chat|comment|user)$/) && newData.child('path').isString() && newData.child('path').val().length >= 1 && newData.child('path').val().length <= 200 && newData.child('time').val() === now && newData.parent().parent().child('rateLimits').child(auth.uid).child('report').val() === now",
         "uid": {
           ".validate": "newData.isString()"

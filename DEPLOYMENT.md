@@ -11,9 +11,9 @@ here, and they are marked 🔑. Do them in this order.
 
 ## 🔑 1. Deploy the database rules (Firebase). Required.
 
-The new site writes data in the shape the new rules expect (account-based chat, rate-limit
-stamps, profiles, playlists). **Deploy the rules at the same time as the site.** With the old
-rules, chat reactions, profiles, favorites sync and moderation will be refused.
+The new site writes data in the shape the new rules expect (guest IDs, rate-limit stamps,
+reserved names). **Deploy the rules at the same time as the site.** With the old rules, chat
+reactions, reports and moderation will be refused.
 
 ```bash
 npm install -g firebase-tools        # once
@@ -30,11 +30,18 @@ only the Founder can delete them.
 ## 🔑 2. Authentication settings (Firebase)
 
 In **Console → Authentication → Sign-in method**:
-- **Email/Password**: must be enabled (it already is if the Founder login worked).
-- **Google**: optional. Enable it if you want the "Continue with Google" button to work. Until you do, the button shows an error message.
+- **Anonymous: enable it. Required.** Visitors have no sign-in screen. When they first post, the site
+  gives their browser an invisible guest ID through Firebase's Anonymous provider, so the rules can
+  enforce ownership, rate limits and bans. Until this is on, posting shows "isn't switched on yet"
+  (reading still works).
+- **Email/Password**: must be enabled, for your Founder sign-in. It already is if the Founder login worked.
+- Google and other providers aren't used; leave them off.
+
+Optional: in **Authentication → Settings → User account cleanup** (shown on projects with Identity
+Platform), you can have unused anonymous guest IDs deleted automatically after 30 days.
 
 In **Authentication → Settings → Authorized domains**: make sure `chrislegendofshadows.com` and
-`www.chrislegendofshadows.com` are listed (Google sign-in and password-reset links need this).
+`www.chrislegendofshadows.com` are listed (sign-in and password-reset links need this).
 
 Recommended: **verify the Founder email address.** Sign in, open Profile, and press "Resend
 verification email". Admin rights are granted by email address, so a verified address is the safest setup.
@@ -102,8 +109,10 @@ workflow was removed, because two deploys were racing each other.
 
 ## What changes for visitors
 
-- **Chat and comments now need a free account.** Anyone can still read them. This closes the
-  spam and impersonation hole, where anyone could post as anyone.
+- **No sign-in for visitors.** They type a name and chat or comment; favorites and playlists are
+  saved on their device. Each browser gets an invisible guest ID, so people can only edit or delete
+  their own posts, spam is rate-limited, bans work, and nobody can post as "Chris" or "Founder".
+- You sign in through the small ☽ link at the bottom right of every page (or `founder-login.html`).
 - Music keeps playing while visitors move around the site, and their last track is restored when they come back.
 - Old links still work: `chat room.html`, `founder-login.html` and `founde/` redirect to their new pages.
 - After you deploy an update, returning visitors see a small "New version available — Update" bar.

@@ -2,7 +2,7 @@
  * Ownership is enforced by the database rules: only the author can edit/delete their comment;
  * the Founder can delete any comment. The UI mirrors those rules (no buttons that would fail). */
 import { db, ref, query, orderByChild, limitToLast, onValue, update, remove, push, serverTimestamp } from "./firebase.js";
-import { onSession, session, displayName } from "./auth.js";
+import { onSession, session, displayName, isGuest, guestName, setGuestName, ensureGuest, reservedName } from "./auth.js";
 import { h, icon, timeAgo, toast, dialog, avatarSrc, spamCheck, isDenied } from "./util.js";
 
 const MAX = 1000;
@@ -15,12 +15,11 @@ export function mountComments(root, { path = "comments", limit = 100 } = {}) {
 
   function renderForm(s) {
     formWrap.replaceChildren();
-    if (!s.user || s.user.isAnonymous) {
-      formWrap.append(h("div", { class: "empty" }, "Sign in to leave a message. ",
-        h("a", { class: "btn btn-sm btn-glow", href: `login.html?next=${encodeURIComponent(location.pathname.split("/").pop() + "#guestbook")}` }, "Sign in / Join")));
-      return;
-    }
-    if (s.banned) { formWrap.append(h("div", { class: "empty" }, "Your account can't post right now.")); return; }
+    if (s.banned) { formWrap.append(h("div", { class: "empty" }, "You can't post here right now.")); return; }
+    const guest = isGuest();
+    // Guests just type a name (remembered on this device) — no sign-in screen.
+    const nameIn = guest ? h("input", { class: "field", id: "commentName", maxlength: 40, required: true, autocomplete: "nickname",
+      placeholder: "Your name", "aria-label": "Your name", value: guestName() }) : null;
     const ta = h("textarea", { class: "field", maxlength: MAX, placeholder: "Write something to the Legend…", "aria-label": "Your message", required: true });
     const count = h("span", { class: "muted tiny" }, `0 / ${MAX}`);
     const msg = h("p", { class: "form-msg", role: "status" });
@@ -30,13 +29,21 @@ export function mountComments(root, { path = "comments", limit = 100 } = {}) {
       e.preventDefault();
       const text = ta.value.trim();
       msg.className = "form-msg error";
+      if (nameIn) {
+        const n = nameIn.value.trim();
+        if (n.length < 2) { msg.textContent = "Enter a name (at least 2 characters)."; nameIn.focus(); return; }
+        if (reservedName(n)) { msg.textContent = "That name is reserved — please pick another."; nameIn.focus(); return; }
+        setGuestName(n);
+      }
       if (!text) { msg.textContent = "Write a message first."; return; }
       const spam = spamCheck(text); if (spam) { msg.textContent = spam; return; }
       btn.disabled = true; msg.className = "form-msg"; msg.textContent = "Sending…";
       try {
+        await ensureGuest();
+        if (session.banned) throw Object.assign(new Error("banned"), { banned: true });
         const key = push(ref(db, path)).key;
         const entry = { uid: session.user.uid, name: displayName(), message: text, time: serverTimestamp() };
-        const photo = session.profile?.photoURL; if (photo?.startsWith("https://")) entry.photoURL = photo;
+        const photo = isGuest() ? null : session.profile?.photoURL; if (typeof photo === "string" && photo.startsWith("https://")) entry.photoURL = photo;
         // Clear now (the list updates instantly); put the text back if the server refuses it.
         ta.value = ""; count.textContent = `0 / ${MAX}`;
         try { await update(ref(db), { [`${path}/${key}`]: entry, [`rateLimits/${session.user.uid}/comment`]: serverTimestamp() }); }
@@ -45,11 +52,15 @@ export function mountComments(root, { path = "comments", limit = 100 } = {}) {
       } catch (err) {
         console.warn(err);
         msg.className = "form-msg error";
-        msg.textContent = isDenied(err) ? "Please wait a few seconds between messages." : "Couldn't send. Check your connection and try again.";
+        msg.textContent = err?.banned ? "You can't post here right now."
+          : err?.code === "auth/operation-not-allowed" ? "Posting isn't switched on yet — please try again later."
+          : isDenied(err) ? "Please wait a few seconds between messages." : "Couldn't send. Check your connection and try again.";
       } finally { btn.disabled = false; }
     } },
-      h("div", { class: "row center gap" }, h("img", { class: "avatar avatar-md", alt: "", src: avatarSrc(s.profile || { displayName: displayName() }, s.user.uid) }),
-        h("span", { class: "muted small" }, "Posting as ", h("strong", {}, displayName()))),
+      guest
+        ? h("div", { class: "row center gap" }, h("label", { class: "muted small", for: "commentName" }, "Posting as"), nameIn)
+        : h("div", { class: "row center gap" }, h("img", { class: "avatar avatar-md", alt: "", src: avatarSrc(s.profile || { displayName: displayName() }, s.user.uid) }),
+            h("span", { class: "muted small" }, "Posting as ", h("strong", {}, displayName()))),
       ta, h("div", { class: "row between center gap" }, count, btn), msg);
     formWrap.append(form);
   }
@@ -72,9 +83,9 @@ export function mountComments(root, { path = "comments", limit = 100 } = {}) {
           if (!await dialog({ title: "Delete this message?", okText: "Delete", danger: true })) return;
           remove(ref(db, `${path}/${id}`)).then(() => toast("Deleted")).catch(() => toast("Couldn't delete.", "error"));
         } }));
-      if (session.user && !session.user.isAnonymous && !mine) actions.append(
+      if (!mine) actions.append(
         h("button", { class: "icon-btn sm", type: "button", "aria-label": "Report message", title: "Report", html: icon("flag"), onclick: () => report("comment", `${path}/${id}`) }));
-      const nameEl = c.uid ? h("a", { class: "comment-name", href: `profile.html?u=${encodeURIComponent(c.uid)}` }, c.name || "Shadow") : h("span", { class: "comment-name" }, c.name || "Shadow");
+      const nameEl = h("span", { class: "comment-name" }, c.name || "Shadow");
       listEl.append(h("article", { class: "comment glass" },
         h("img", { class: "avatar avatar-md", alt: "", loading: "lazy", src: avatarSrc({ photoURL: c.photoURL, displayName: c.name }, c.uid || id) }),
         h("div", {},
@@ -88,7 +99,8 @@ export function mountComments(root, { path = "comments", limit = 100 } = {}) {
     err => { console.warn(err); listEl.replaceChildren(h("div", { class: "empty" }, "Comments couldn't load right now.")); });
   let formSig = null; // rebuild the form only when who-can-post changes, never while someone is typing
   const offSession = onSession(s => {
-    const sig = `${s.ready}|${s.user?.uid}|${s.user?.isAnonymous}|${s.banned}`;
+    // a guest's invisible ID appearing on first post must not rebuild the form
+    const sig = `${s.ready}|${isGuest() ? "guest" : s.user.uid}|${s.banned}`;
     if (sig !== formSig) { formSig = sig; renderForm(s); }
     renderList();
   });
@@ -100,6 +112,7 @@ export async function report(type, path) {
   const reason = await dialog({ title: "Report to the Founder", message: "What's wrong with this content?", input: { placeholder: "Spam, harassment, …", maxlength: 300 }, okText: "Send report" });
   if (reason == null) return;
   try {
+    await ensureGuest();
     const key = push(ref(db, "reports")).key;
     await update(ref(db), {
       [`reports/${key}`]: { uid: session.user.uid, type, path, reason: reason.trim().slice(0, 300), time: serverTimestamp() },

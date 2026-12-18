@@ -1,12 +1,15 @@
-/* Authentication + public profile + online status. */
+/* Authentication.
+ * Visitors never see a sign-in screen: the first time they post, react or report, the browser is
+ * signed in anonymously (an invisible per-browser guest ID) so the database rules can still enforce
+ * rate limits, "edit/delete only your own" and bans. Only the Founder signs in with email/password. */
 import { auth, authMod, db, ref, onValue, set, update, get, serverTimestamp, onDisconnect } from "./firebase.js";
 import { FOUNDER_EMAILS } from "./config.js";
+import { store } from "./util.js";
 
 const listeners = new Set();
 export const session = { user: null, profile: null, isAdmin: false, banned: false, ready: false };
 
 let profileUnsub = null, banUnsub = null, connUnsub = null;
-let pendingName = null; // display name chosen at registration, used when the profile is first created
 
 function emit() { for (const fn of listeners) { try { fn(session); } catch (e) { console.error(e); } } }
 
@@ -32,9 +35,9 @@ authMod.onAuthStateChanged(auth, async user => {
   if (user && !user.isAnonymous) {
     await ensureProfile(user).catch(e => console.warn("profile", e));
     profileUnsub = onValue(ref(db, `users/${user.uid}`), s => { session.profile = s.val(); emit(); });
-    banUnsub = onValue(ref(db, `moderation/bans/${user.uid}`), s => { session.banned = s.exists(); emit(); }, () => {});
     connUnsub = trackPresence(user.uid);
   }
+  if (user) banUnsub = onValue(ref(db, `moderation/bans/${user.uid}`), s => { session.banned = s.exists(); emit(); }, () => {});
   session.ready = true;
   emit();
 });
@@ -46,7 +49,7 @@ async function ensureProfile(user) {
   if (snap.exists()) return;
   // Never derive the public name from the email address (that would publish part of it).
   const fallback = isFounderUser(user) ? "Chris" : `Legend ${user.uid.slice(0, 4).toUpperCase()}`;
-  const name = (pendingName || user.displayName || fallback).trim().slice(0, 40) || fallback;
+  const name = (user.displayName || fallback).trim().slice(0, 40) || fallback;
   const prof = { displayName: name, createdAt: Date.now() };
   if (user.photoURL?.startsWith("https://")) prof.photoURL = user.photoURL;
   await set(r, prof);
@@ -73,17 +76,25 @@ export function signIn(email, password) {
   return authMod.signInWithEmailAndPassword(auth, email.trim(), password);
 }
 
-export async function register(name, email, password) {
-  const displayName = name.trim().slice(0, 40);
-  pendingName = displayName;
-  const cred = await authMod.createUserWithEmailAndPassword(auth, email.trim(), password);
-  await authMod.updateProfile(cred.user, { displayName }).catch(() => {});
-  authMod.sendEmailVerification(cred.user).catch(() => {});
-  return cred;
+/* ── Guests ── */
+const GUEST_NAME = "cls.guestName";
+export const guestName = () => String(store.get(GUEST_NAME, "") || "").slice(0, 40);
+export const setGuestName = name => store.set(GUEST_NAME, String(name || "").trim().slice(0, 40));
+export const isGuest = () => !session.user || session.user.isAnonymous;
+
+/** Make sure this browser has an identity the rules can check (signs in anonymously once, invisibly). */
+export async function ensureGuest() {
+  if (session.user) return session.user;
+  const cred = await authMod.signInAnonymously(auth);
+  // wait until the session (incl. ban state listener) reflects the new user
+  if (session.user?.uid !== cred.user.uid) await new Promise(res => { const off = onSession(s => { if (s.user?.uid === cred.user.uid) { off(); res(); } }); });
+  return cred.user;
 }
 
-export function signInWithGoogle() {
-  return authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
+/** Client-side check matching the database rules' reserved-name list (the rules are what enforce it). */
+export function reservedName(name) {
+  const n = String(name || "").toLowerCase().trim();
+  return !session.isAdmin && /^(.*chris.*legend.*|.*legend of shadows.*|chris|the founder|founder|admin|administrator|moderator|mod|staff|official)$/.test(n);
 }
 
 export function resetPassword(email) {
@@ -106,6 +117,7 @@ export async function updateMyProfile(fields) {
 }
 
 export function displayName() {
+  if (isGuest()) return guestName() || "Shadow";
   return session.profile?.displayName || session.user?.displayName || "Shadow";
 }
 

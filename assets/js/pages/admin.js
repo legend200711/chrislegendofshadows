@@ -320,7 +320,9 @@ function usersPanel(panel) {
   const banList = h("ul", { class: "admin-list" });
   panel.append(
     h("section", { class: "glass card stack" }, h("h2", {}, "Banned users"), banList),
-    h("section", { class: "glass card stack", style: { marginTop: "16px" } }, h("h2", {}, "Community members"), search, userList));
+    h("section", { class: "glass card stack", style: { marginTop: "16px" } }, h("h2", {}, "Accounts"),
+      h("p", { class: "muted small", style: { margin: 0 } }, "Visitors post as guests and have no account here. To ban a guest, use ⛔ next to their message in Moderation or in the chat."),
+      search, userList));
   let users = {}, bans = {}, status = {};
   const paint = () => {
     const banned = Object.entries(bans);
