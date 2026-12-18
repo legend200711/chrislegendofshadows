@@ -79,10 +79,12 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function newPage({ mobile = false, label = "" } = {}) {
-  const ctx = await browser.newContext(mobile
+async function newPage({ mobile = false, label = "", noSW = false } = {}) {
+  const ctx = await browser.newContext({ ...(mobile
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }
-    : { viewport: { width: 1366, height: 900 } });
+    : { viewport: { width: 1366, height: 900 } }),
+    // Playwright can't intercept requests a service worker makes, so tests that rewrite our own files block it
+    ...(noSW ? { serviceWorkers: "block" } : {}) });
   await ctx.addInitScript(() => { try { localStorage.setItem("useEmulators", "1"); } catch { /* opaque-origin frames */ } });
   await ctx.route("https://www.gstatic.com/firebasejs/**", async route => {
     const name = new URL(route.request().url()).pathname.split("/").pop();
@@ -443,6 +445,48 @@ test("mobile: drawer navigation, no horizontal overflow on any page, screenshots
   await page.context().close();
 });
 
+test("site updated while a tab is open: the next page change does one real load instead of mixing versions", async () => {
+  const page = await newPage({ label: "update-skew", noSW: true });
+  await page.goto(BASE + "/music.html");
+  await page.waitForSelector(".trow");
+  await page.evaluate(() => { window.__sameDocument = true; });
+  // the server now has a newer deploy of chat.html
+  await page.route(/\/chat\.html$/, async route => {
+    const res = await route.fetch();
+    route.fulfill({ response: res, body: (await res.text()).replace('<meta name="build" content="dev">', '<meta name="build" content="newdeploy01">') });
+  });
+  await page.click(".nav-desktop a[href='chat.html']");
+  await page.waitForURL(/chat\.html/);
+  await page.waitForSelector("#chatName");
+  assert.equal(await page.evaluate(() => window.__sameDocument), undefined, "a real page load happened");
+  assert.equal(await page.getAttribute('meta[name="build"]', "content"), "newdeploy01");
+  // same version → still the instant in-page navigation (music keeps playing)
+  await page.evaluate(() => { window.__sameDocument = true; });
+  await page.unroute(/\/chat\.html$/);
+  await page.route(/\/gallery\.html$/, async route => {
+    const res = await route.fetch();
+    route.fulfill({ response: res, body: (await res.text()).replace('<meta name="build" content="dev">', '<meta name="build" content="newdeploy01">') });
+  });
+  await page.click(".nav-desktop a[href='gallery.html']");
+  await page.waitForSelector("#commentName");
+  assert.equal(await page.evaluate(() => window.__sameDocument), true, "no reload when versions match");
+  await page.context().close();
+});
+
+test("a page script that fails to load refreshes once, then shows the message (no reload loop)", async () => {
+  const page = await newPage({ label: "update-broken", noSW: true });
+  // simulate an old cached auth.js paired with a new page script that needs something it lacks
+  await page.route(/\/assets\/js\/pages\/gallery\.js$/, route => route.fulfill({ contentType: "text/javascript",
+    body: 'import { notInThisVersion } from "../auth.js"; export function init() { notInThisVersion(); }' }));
+  let loads = 0;
+  page.on("load", () => loads++);
+  await page.goto(BASE + "/gallery.html");
+  await page.waitForSelector("text=Live content is unavailable right now");
+  await page.waitForTimeout(1500);
+  assert.equal(loads, 2, "exactly one automatic refresh");
+  await page.context().close();
+});
+
 test("legacy URLs, 404 page, service worker offline support", async () => {
   const page = await newPage({ label: "sw" });
   await page.goto(`${BASE}/chat%20room.html`);
@@ -465,6 +509,9 @@ test("legacy URLs, 404 page, service worker offline support", async () => {
 
 test("no unexpected console errors or CSP violations across all tests", () => {
   // Expected errors: deliberate permission-denied writes (rate-limit tests) and offline fetches.
-  const unexpected = consoleErrors.filter(e => !/PERMISSION_DENIED|permission_denied|ERR_INTERNET_DISCONNECTED|Failed to load resource|net::ERR|FIREBASE WARNING/i.test(e));
+  const unexpected = consoleErrors.filter(e => !e.startsWith("[update-broken]"))
+    // emulator-only: Chromium's local-network check on the localhost → 127.0.0.1 long-poll fallback during a forced reload
+    .filter(e => !/127\.0\.0\.1:9000\/\.lp\?.*`loopback` address space/.test(e))
+    .filter(e => !/PERMISSION_DENIED|permission_denied|ERR_INTERNET_DISCONNECTED|Failed to load resource|net::ERR|FIREBASE WARNING/i.test(e));
   assert.deepEqual(unexpected, []);
 });

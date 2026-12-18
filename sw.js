@@ -4,7 +4,7 @@
  * - Cross-origin APIs (Firebase, R2 audio, worker, embeds): never intercepted — audio range
  *   requests and realtime connections go straight to the network.
  * Bump VERSION on each deploy that changes the precache list. */
-const VERSION = "legends-v8";
+const VERSION = "legends-v9";
 const PRECACHE = [
   "./", "index.html", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html",
   "profile.html", "login.html", "404.html", "manifest.json",
@@ -43,12 +43,19 @@ self.addEventListener("fetch", event => {
   if (sameOrigin && url.pathname.endsWith("/sw.js")) return;
 
   const isDoc = req.mode === "navigate" || req.destination === "document";
-  const isCode = sameOrigin && /\.(js|css|json|html)$/.test(url.pathname);
+  // pages fetched by the in-page router ("/", "about.html", "founde/") count as code too
+  const isCode = sameOrigin && (/\.(js|css|json|html)$/.test(url.pathname) || url.pathname.endsWith("/"));
 
   if (isDoc || isCode) {
     event.respondWith((async () => {
       try {
-        const res = await fetch(req);
+        // "no-cache" = always check with the server (cheap 304 when unchanged), so a deploy is picked up
+        // at once instead of reusing a browser-cached copy for up to 10 minutes (GitHub Pages max-age).
+        let res;
+        if (req.mode === "navigate") {
+          res = await fetch(req.url, { cache: "no-cache", credentials: "same-origin" });
+          if (res.redirected) return Response.redirect(res.url, 302); // e.g. /founde → /founde/
+        } else res = await fetch(new Request(req, { cache: "no-cache" }));
         if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
         return res;
       } catch {

@@ -32,6 +32,10 @@ jobs:
             --exclude 'upload-worker' --exclude 'docs' --exclude '*.md' --exclude 'firebase*.json' \
             --exclude '.firebaserc' ./ _site/
           touch _site/.nojekyll
+      - name: Stamp the deploy id into every page (lets open tabs notice an update)
+        run: |
+          find _site -name '*.html' -exec sed -i "s|<meta name=\"build\" content=\"dev\">|<meta name=\"build\" content=\"${GITHUB_SHA::12}\">|" {} +
+          if grep -rl 'name="build" content="dev"' _site --include='*.html'; then echo "::error::build stamp missing"; exit 1; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
