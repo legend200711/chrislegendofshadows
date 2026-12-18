@@ -57,7 +57,6 @@ body {
   overflow-x: hidden;
   padding-bottom: calc(var(--player-h) + env(safe-area-inset-bottom));
 }
-body.drawer-open { overflow: hidden; }
 img, video, canvas, svg { max-width: 100%; display: block; }
 a { color: var(--blue-bright); text-decoration: none; }
 a:hover { color: #fff; }
@@ -232,7 +231,7 @@ label.label { display: block; font-size: .78rem; letter-spacing: .14em; text-tra
 .brand-text { display: flex; flex-direction: column; line-height: 1.05; }
 .brand-name { font-family: var(--font-deco); font-weight: 700; font-size: 1.05rem; letter-spacing: .08em; }
 .brand-sub { font-family: var(--font-display); font-size: .62rem; letter-spacing: .28em; color: var(--text-2); text-transform: uppercase; }
-.nav-desktop { display: none; gap: 4px; margin-inline: auto; }
+.nav-main { display: flex; gap: 4px; margin-inline: auto; }
 .nav-link { position: relative; padding: 8px 14px; border-radius: 999px; font-family: var(--font-display); font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--text-2); transition: color .2s; }
 .nav-link::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--blue-bright), var(--green)); transform: scaleX(0); transition: transform .3s var(--ease); box-shadow: 0 0 10px var(--blue); }
 .nav-link:hover { color: #fff; }
@@ -249,22 +248,20 @@ label.label { display: block; font-size: .78rem; letter-spacing: .14em; text-tra
 .menu a, .menu button { text-align: left; padding: 10px 12px; border-radius: 10px; color: var(--text); border: 0; background: none; }
 .menu a:hover, .menu button:hover { background: rgba(30, 120, 255, .18); color: #fff; }
 .menu-head { padding: 8px 12px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
-@media (min-width: 960px) {
-  .nav-desktop { display: flex; }
-  .menu-btn { display: none; }
+/* Phones and tablets: the nav gets its own row under the brand, scrolling sideways if it must */
+@media (max-width: 959px) {
+  :root { --header-h: 104px; }
+  .site-header { flex-wrap: wrap; align-content: center; row-gap: 2px; }
+  .header-actions { order: 2; }
+  .nav-main { order: 3; flex: 0 0 auto; width: calc(100% + 32px); margin: 0 -16px; padding: 0 6px; gap: 0; justify-content: space-between;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav-main::-webkit-scrollbar { display: none; }
+  .nav-link { padding: 8px 7px; font-size: .68rem; letter-spacing: .08em; white-space: nowrap; }
+  .nav-link::after { left: 7px; right: 7px; }
 }
+@media (max-width: 959px) and (min-width: 600px) { .nav-main { justify-content: center; gap: 8px; } }
 @media (max-width: 420px) { .brand-sub { display: none; } }
 
-/* ── Drawer (mobile nav) ── */
-.drawer { position: fixed; inset: 0; z-index: 80; }
-.drawer-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); animation: fade .25s; }
-.drawer-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 86vw); padding: 20px; border-radius: var(--radius) 0 0 var(--radius); display: flex; flex-direction: column; gap: 18px; animation: slideIn .3s var(--ease); overflow-y: auto; }
-.drawer-nav { display: flex; flex-direction: column; gap: 4px; }
-.drawer-link { display: block; padding: 13px 14px; border-radius: 12px; font-family: var(--font-display); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--text); border: 1px solid transparent; background: none; text-align: left; width: 100%; }
-.drawer-link.active, .drawer-link:hover { border-color: var(--line-strong); background: rgba(20, 70, 180, .25); color: #fff; box-shadow: inset 3px 0 0 var(--green); }
-.drawer-account { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
-.drawer-social { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-@keyframes slideIn { from { transform: translateX(100%); } }
 @keyframes fade { from { opacity: 0; } }
 
 /* ── Footer ── */

@@ -149,10 +149,10 @@ test("music plays and keeps playing across page navigation (no reload)", async (
   await page.evaluate(() => { window.__noReload = true; });
   await page.waitForTimeout(1500);
   const t1 = await page.evaluate(() => document.querySelector(".mp-time").textContent);
-  await page.click(".nav-desktop a[href='gallery.html']");
+  await page.click(".nav-main a[href='gallery.html']");
   await page.waitForURL(/gallery\.html/);
   await page.waitForSelector(".gitem");
-  await page.click(".nav-desktop a[href='about.html']");
+  await page.click(".nav-main a[href='about.html']");
   await page.waitForURL(/about\.html/);
   await page.waitForTimeout(1200);
   assert.equal(await page.evaluate(() => window.__noReload), true, "page was not reloaded");
@@ -236,7 +236,7 @@ test("no sign-in screen for visitors; guest comments with ownership, reserved na
   await page.goto(BASE + "/gallery.html");
   await page.waitForSelector("#commentsRoot textarea");
   // nothing asks visitors to sign in
-  assert.equal(await page.locator("header a:has-text('Sign in'), #drawer a:has-text('Sign in'), main a[href^='login.html']").count(), 0, "no sign-in prompts");
+  assert.equal(await page.locator("header a:has-text('Sign in'), main a[href^='login.html']").count(), 0, "no sign-in prompts");
   assert.equal(await page.locator("footer a.founder-link[href^='login.html']").count(), 1, "discreet Founder link");
   // a reserved name is refused (client check; the rules enforce it too)
   await page.fill("#commentName", "Chris");
@@ -249,7 +249,11 @@ test("no sign-in screen for visitors; guest comments with ownership, reserved na
   await page.fill("#commentsRoot textarea", "First comment from Alice!");
   await page.click("#commentsRoot button[type=submit]");
   await page.waitForSelector(".comment:has-text('First comment from Alice!')");
-  const saved = Object.values(await dbGet("comments")).find(c => c.message === "First comment from Alice!");
+  let saved; // the comment shows on screen before the server has it, so wait for the stored copy
+  for (let i = 0; i < 50 && !saved; i++) {
+    saved = Object.values(await dbGet("comments") || {}).find(c => c.message === "First comment from Alice!");
+    if (!saved) await page.waitForTimeout(100);
+  }
   assert.ok(saved?.uid && saved.name === "Alice Shadow", "saved with the guest's ID and chosen name");
   const mine = page.locator(".comment:has-text('First comment from Alice!')");
   assert.equal(await mine.locator("button[aria-label='Delete message']").count(), 1, "can delete own");
@@ -419,7 +423,7 @@ test("Founder dashboard: gated, upload, edit, moderation, ban", async () => {
   await Promise.all([page.context().close(), u.context().close(), v.context().close()]);
 });
 
-test("mobile: drawer navigation, no horizontal overflow on any page, screenshots", async () => {
+test("mobile: header nav (no hamburger), no horizontal overflow on any page, screenshots", async () => {
   const page = await newPage({ mobile: true, label: "mobile" });
   for (const p of ["", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html", "login.html", "profile.html", "404.html"]) {
     await page.goto(`${BASE}/${p}`);
@@ -430,11 +434,16 @@ test("mobile: drawer navigation, no horizontal overflow on any page, screenshots
     await page.screenshot({ path: join(SHOTS, `mobile-${(p || "index.html").replace(".html", "")}.png`) });
   }
   await page.goto(BASE + "/");
-  await page.click("#menuBtn");
-  await page.waitForSelector("#drawer:not([hidden])");
-  await page.click(".drawer-link[href='music.html']");
+  assert.equal(await page.locator("#menuBtn, #drawer").count(), 0, "no hamburger menu");
+  for (const href of ["index.html", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html"]) {
+    const link = page.locator(`.nav-main a[href='${href}']`);
+    assert.ok(await link.isVisible(), `${href} link visible on a phone`);
+    const box = await link.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 391, `${href} link fits on screen (x=${box.x}, w=${box.width})`);
+  }
+  await page.click(".nav-main a[href='music.html']");
   await page.waitForURL(/music\.html/);
-  assert.equal(await page.locator("#drawer").isHidden(), true);
+  await page.waitForSelector(".nav-main a[href='music.html'][aria-current='page']");
   // touch: message buttons stay hidden until the message is tapped
   await page.goto(BASE + "/chat.html");
   const msg = page.locator(".msg:has-text('legacy chat message')");
@@ -455,7 +464,7 @@ test("site updated while a tab is open: the next page change does one real load 
     const res = await route.fetch();
     route.fulfill({ response: res, body: (await res.text()).replace('<meta name="build" content="dev">', '<meta name="build" content="newdeploy01">') });
   });
-  await page.click(".nav-desktop a[href='chat.html']");
+  await page.click(".nav-main a[href='chat.html']");
   await page.waitForURL(/chat\.html/);
   await page.waitForSelector("#chatName");
   assert.equal(await page.evaluate(() => window.__sameDocument), undefined, "a real page load happened");
@@ -467,7 +476,7 @@ test("site updated while a tab is open: the next page change does one real load 
     const res = await route.fetch();
     route.fulfill({ response: res, body: (await res.text()).replace('<meta name="build" content="dev">', '<meta name="build" content="newdeploy01">') });
   });
-  await page.click(".nav-desktop a[href='gallery.html']");
+  await page.click(".nav-main a[href='gallery.html']");
   await page.waitForSelector("#commentName");
   assert.equal(await page.evaluate(() => window.__sameDocument), true, "no reload when versions match");
   await page.context().close();
