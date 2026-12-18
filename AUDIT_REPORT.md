@@ -48,7 +48,7 @@ Deployment and the steps that need your Firebase or Cloudflare account are in **
 ## 2. What was built / changed
 
 ### Architecture (still static GitHub Pages, no build step)
-- **One shared shell** (`assets/js/app.js`): header, mobile drawer, footer and the global player bar.
+- **One shared shell** (`assets/js/app.js`): header (one nav for all screen sizes; no hamburger menu), footer and the global player bar.
 - **Client-side navigation**: links swap only `<main>`, so **music keeps playing across pages**. Every page is still a real HTML file. Deep links, refresh, back/forward and search engines all work, and the site falls back to normal navigation if anything fails.
 - **Single Firebase instance** (`assets/js/firebase.js`), configured once in `assets/js/config.js`.
 - **CSP on every page**. No inline scripts, and all user text is rendered as text, never as HTML.
@@ -98,7 +98,7 @@ Deployment and the steps that need your Firebase or Cloudflare account are in **
   - Surfaces: glassmorphism cards and glow states.
   - Effects: one ambient canvas with embers, sparks and occasional lightning.
 - Typography is Cinzel / Cinzel Decorative for display text and Outfit for body text.
-- Mobile-first throughout, with fluid type, a slide-in drawer and 44 px touch targets. There is no horizontal overflow on any page (tested at 390 px).
+- Mobile-first throughout, with fluid type and 44 px touch targets. On phones the nav links sit in a row under the logo (no hamburger menu). There is no horizontal overflow on any page (tested at 390 px).
 - Accessible: skip link, visible focus rings, ARIA roles for tabs and dialogs, `prefers-reduced-motion` respected, and a `<noscript>` navigation.
 - Home: orbital hero with the wolf emblem, latest tracks, streaming links and a community call-out. The About page keeps the original story text with its typewriter effect, now skippable and shown once per session.
 
@@ -164,7 +164,7 @@ The end-to-end suite covers:
 - two-guest real-time chat with presence, reactions, report, rate limit and delete, plus a brand-new visitor who can write straight away
 - Founder dashboard: gating, upload, edit, reports, banning a guest from their message (then enforced in chat and the guestbook), and the Founder profile
 - tapping a message on a phone to show its buttons
-- mobile drawer and no overflow on all pages
+- mobile header nav (all links visible, no hamburger) and no overflow on all pages
 - legacy redirects, the 404 page and the offline service worker
 - **zero console errors or CSP violations** across all of the above
 

@@ -1,5 +1,5 @@
 /* App shell — loaded by every page.
- *  • Renders the header / mobile drawer / footer / mini player once.
+ *  • Renders the header / footer / mini player once.
  *  • Client-side navigation: same-site links are fetched and only <main> is swapped, so the
  *    audio engine (and Firebase connections) persist → uninterrupted music between pages.
  *    Every page is still a complete HTML document, so direct links, refreshes, crawlers and
@@ -25,7 +25,7 @@ let closeMenu = () => {};
 document.addEventListener("click", () => closeMenu());
 let core = null; // { player, auth } once loaded
 
-/* ───────────────────────── Header / drawer / footer ───────────────────────── */
+/* ───────────────────────── Header / footer ───────────────────────── */
 function pageFile(url = location.href) {
   const p = new URL(url, location.href).pathname.split("/").pop();
   return p === "" ? "index.html" : decodeURIComponent(p);
@@ -39,33 +39,12 @@ function renderHeader() {
     h("a", { href: "index.html", class: "brand", "aria-label": `${ARTIST} — home` },
       h("span", { class: "brand-mark", html: icon("bolt") }),
       h("span", { class: "brand-text" }, h("span", { class: "brand-name" }, "Chris"), h("span", { class: "brand-sub" }, "Legend of Shadows"))),
-    h("nav", { class: "nav-desktop", "aria-label": "Main" }, ...links),
+    // One nav for every screen size (no hamburger): on phones it drops to its own row under the brand.
+    h("nav", { class: "nav-main", "aria-label": "Main" }, ...links),
     h("div", { class: "header-actions" },
-      h("div", { id: "accountSlot", class: "account-slot" }),
-      h("button", { class: "icon-btn menu-btn", id: "menuBtn", "aria-label": "Open menu", "aria-expanded": "false", "aria-controls": "drawer", html: icon("menu") })),
+      h("div", { id: "accountSlot", class: "account-slot" })),
   );
 
-  const drawer = h("div", { id: "drawer", class: "drawer", hidden: true },
-    h("div", { class: "drawer-backdrop", "data-close": "" }),
-    h("aside", { class: "drawer-panel glass", "aria-label": "Menu" },
-      h("div", { class: "row between center" },
-        h("span", { class: "eyebrow" }, "Navigate"),
-        h("button", { class: "icon-btn", "data-close": "", "aria-label": "Close menu", html: icon("close") })),
-      h("nav", { class: "drawer-nav", "aria-label": "Mobile" },
-        ...NAV.map(n => h("a", { href: n.href, class: "drawer-link", "data-nav": n.href }, n.label))),
-      h("div", { id: "drawerAccount", class: "drawer-account" }),
-      h("div", { class: "drawer-social" }, ...SOCIAL.slice(0, 2).map(s => h("a", { href: s.url, target: "_blank", rel: "noopener", class: "chip" }, s.label)))));
-  document.body.append(drawer);
-
-  const btn = $("#menuBtn");
-  const open = v => {
-    drawer.hidden = !v; btn.setAttribute("aria-expanded", v);
-    document.body.classList.toggle("drawer-open", v);
-    if (v) drawer.querySelector(".drawer-link")?.focus();
-  };
-  btn.onclick = () => open(drawer.hidden);
-  drawer.addEventListener("click", e => { if (e.target.closest("[data-close]") || e.target.closest("a")) open(false); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !drawer.hidden) { open(false); btn.focus(); } });
   addEventListener("scroll", () => header.classList.toggle("scrolled", scrollY > 8), { passive: true });
 }
 
@@ -97,9 +76,9 @@ function renderFooter() {
 
 /* Account UI (filled once auth loads) */
 function renderAccount(s) {
-  const slot = $("#accountSlot"), da = $("#drawerAccount");
+  const slot = $("#accountSlot");
   if (!slot) return;
-  slot.innerHTML = ""; da.innerHTML = "";
+  slot.innerHTML = "";
   // Visitors never need to sign in (they chat and comment as guests), so there is no Sign in button.
   // Only the Founder signs in, via the discreet ☽ link in the footer.
   if (!s.user || s.user.isAnonymous) return;
@@ -116,11 +95,6 @@ function renderAccount(s) {
   closeMenu = () => { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); };
   menu.addEventListener("click", () => { menu.hidden = true; });
   slot.append(trigger, menu);
-  da.append(
-    h("div", { class: "row center gap" }, img.cloneNode(), h("strong", {}, name)),
-    h("a", { href: "profile.html", class: "drawer-link" }, "My profile"),
-    s.isAdmin ? h("a", { href: "music-library-admin.html", class: "drawer-link" }, "Founder dashboard") : null,
-    h("button", { class: "btn btn-ghost btn-block", onclick: () => core.auth.signOut().then(() => toast("Signed out")) }, "Sign out"));
 }
 
 /* ───────────────────────── Live chat (contact) ───────────────────────── */
