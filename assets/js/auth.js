@@ -107,6 +107,26 @@ export function postErrorMessage(err, { wait = "Please wait a few seconds betwee
   return "Couldn't send right now. Please try again in a moment.";
 }
 
+const RATE_WINDOW = { chat: 2000, comment: 15000, report: 10000 }; // must match tools/build-rules.mjs
+
+/** Like postErrorMessage, but when the database refused a write it finds out *why*: a refusal looks
+ *  the same whether it was the anti-spam limit or out-of-date rules, so read back our own rate-limit
+ *  stamp (the current rules allow that read; older rules don't, which tells us they need deploying). */
+export async function explainPostError(err, { kind, wait } = {}) {
+  const denied = /permission[_ ]denied/i.test(`${err?.code || ""} ${err?.message || ""}`);
+  if (!denied || !session.user) return postErrorMessage(err, { wait });
+  console.warn("post refused by the database:", err?.message || err);
+  try {
+    const last = (await get(ref(db, `rateLimits/${session.user.uid}`))).val()?.[kind];
+    if (kind && typeof last === "number" && Date.now() - last < RATE_WINDOW[kind] + 5000) return wait || "Please wait a few seconds between messages.";
+    if (session.banned) return "You can't post here right now.";
+    return "Your message couldn't be posted. Please try again.";
+  } catch {
+    console.warn("The database rules look out of date — deploy firebase-rules.json (see DEPLOYMENT.md).");
+    return "Posting isn't available right now — please check back soon.";
+  }
+}
+
 /** Client-side check matching the database rules' reserved-name list (the rules are what enforce it). */
 export function reservedName(name) {
   const n = String(name || "").toLowerCase().trim();

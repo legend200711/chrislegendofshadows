@@ -59,8 +59,7 @@ before(async () => {
   }).listen(PORT);
 
   // production rules into the emulator namespace the site uses
-  const rules = await readFile(join(ROOT, "firebase-rules.json"), "utf8");
-  const r = await fetch(`${DB}/.settings/rules.json?ns=${NS}`, { method: "PUT", headers: { Authorization: "Bearer owner" }, body: rules });
+  const r = await putRules(join(ROOT, "firebase-rules.json"));
   assert.equal(r.status, 200, "rules upload");
   await fetch(`${AUTH}/emulator/v1/projects/bue12-f6a1f/accounts`, { method: "DELETE" });
   await dbPut("", null);
@@ -117,6 +116,12 @@ async function guestChat(page, name, text) {
   await page.fill(".chat-compose textarea", text);
   await page.keyboard.press("Enter");
   await page.waitForSelector(`.msg:has-text(${JSON.stringify(text)})`);
+}
+
+/** Load a rules file into the emulator's database namespace (production rules by default). */
+async function putRules(file) {
+  const body = await readFile(file, "utf8");
+  return fetch(`${DB}/.settings/rules.json?ns=${NS}`, { method: "PUT", headers: { Authorization: "Bearer owner" }, body });
 }
 
 /* ═══════════════════ Tests ═══════════════════ */
@@ -291,6 +296,23 @@ test("if Firebase's Anonymous sign-in is switched off, visitors are told so (not
   await page.keyboard.press("Enter");
   await page.waitForSelector(".toast:has-text(\"isn't switched on yet\")");
   await page.context().close();
+});
+
+test("if the database still has the old (pre-overhaul) rules, visitors are told posting isn't available (not 'please wait')", async () => {
+  assert.equal((await putRules(join(ROOT, "tests/fixtures/legacy-rules.json"))).status, 200, "legacy rules accepted");
+  try {
+    const page = await newPage({ label: "old-rules" });
+    await page.goto(BASE + "/gallery.html");
+    await page.waitForSelector("#commentName");
+    await page.fill("#commentName", "Yo");
+    await page.fill("#commentsRoot textarea", "Hi");
+    await page.click("#commentsRoot button[type=submit]");
+    await page.waitForSelector(".form-msg.error:has-text(\"isn't available right now\")");
+    assert.equal(await page.inputValue("#commentsRoot textarea"), "Hi", "text kept");
+    await page.context().close();
+  } finally {
+    assert.equal((await putRules(join(ROOT, "firebase-rules.json"))).status, 200, "production rules restored");
+  }
 });
 
 test("chat: real-time between two users, ownership, reactions, rate limit, reports", async () => {

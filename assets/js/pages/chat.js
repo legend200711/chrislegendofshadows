@@ -2,7 +2,7 @@
  * reporting, and Founder moderation (delete any, ban). All permissions enforced in firebase-rules.json. */
 import { db, ref, query, orderByChild, limitToLast, onValue, update, set, remove, push,
   serverTimestamp, onDisconnect } from "../firebase.js";
-import { onSession, session, displayName, isGuest, guestName, setGuestName, ensureGuest, reservedName, postErrorMessage } from "../auth.js";
+import { onSession, session, displayName, isGuest, guestName, setGuestName, ensureGuest, reservedName, postErrorMessage, explainPostError } from "../auth.js";
 import { report } from "../comments.js";
 import { h, icon, toast, dialog, avatarSrc, spamCheck, timeAgo } from "../util.js";
 import { CHAT_ROOMS } from "../config.js";
@@ -110,7 +110,7 @@ export function init(main) {
       lastSent = text;
     } catch (e) {
       if (!ta.value) ta.value = text;
-      toast(postErrorMessage(e, { wait: "Slow down — wait a moment between messages." }), "error");
+      toast(await explainPostError(e, { kind: "chat", wait: "Slow down — wait a moment between messages." }), "error");
     } finally { btn.disabled = false; ta.focus(); }
   }
 
@@ -165,7 +165,7 @@ export function init(main) {
     if (session.banned) return;
     const r = ref(db, `rooms/${room}/reactions/${key}/${id}/${session.user.uid}`);
     const has = reactions[key]?.[id]?.[session.user.uid];
-    (has ? remove(r) : set(r, true)).catch(e => toast(postErrorMessage(e, { wait: "Couldn't react — try again." }), "error"));
+    (has ? remove(r) : set(r, true)).catch(async e => toast(await explainPostError(e), "error"));
   }
   async function editMsg(key, m) {
     const v = await dialog({ title: "Edit message", input: { value: m.message, multiline: true, maxlength: MAX }, okText: "Save" });
