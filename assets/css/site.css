@@ -361,7 +361,13 @@ body.is-navigating main { opacity: .55; transition: opacity .2s; }
 @keyframes cue { 50% { transform: scaleY(.5); transform-origin: top; opacity: .4; } }
 
 .portals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-@media (min-width: 760px) { .portals { grid-template-columns: repeat(3, 1fr); } }
+.portal:last-child:nth-child(odd) { grid-column: 1 / -1; } /* odd count on phones: last card full width */
+@media (min-width: 760px) {
+  /* 3 per row; a final row of 2 is centred instead of leaving a hole */
+  .portals { grid-template-columns: repeat(6, 1fr); }
+  .portal, .portal:last-child:nth-child(odd) { grid-column: span 2; }
+  .portal:nth-child(3n + 1):nth-last-child(2) { grid-column: 2 / span 2; }
+}
 .portal { position: relative; padding: 22px 18px; display: flex; flex-direction: column; gap: 6px; min-height: 140px; color: var(--text); overflow: hidden; }
 .portal::after { content: ""; position: absolute; width: 160px; height: 160px; right: -50px; bottom: -60px; border-radius: 50%; background: radial-gradient(circle, rgba(30, 155, 255, .35), transparent 70%); transition: transform .4s var(--ease); }
 .portal:hover::after { transform: scale(1.4); }

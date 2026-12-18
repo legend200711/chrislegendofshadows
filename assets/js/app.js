@@ -139,6 +139,8 @@ window.openLiveChat = openLiveChat;
 
 /* ───────────────────────── Router ───────────────────────── */
 const pageCache = new Map();
+/** Deploy id stamped into every page by the Pages workflow ("dev" when served locally). */
+const buildOf = d => d.querySelector('meta[name="build"]')?.content || "";
 function fetchPage(url) {
   const key = url.split("#")[0];
   if (!pageCache.has(key)) {
@@ -173,6 +175,9 @@ async function navigate(url, { push = true, scroll = 0 } = {}) {
     if (!next) throw new Error("no #app");
     const meta = doc.querySelector('meta[http-equiv="refresh"]');
     if (meta) throw new Error("redirect page");
+    // The site was redeployed while this tab was open: the scripts already loaded here are the old
+    // version and can't be mixed with the new page's scripts, so do one real page load instead.
+    if (buildOf(doc) !== buildOf(document)) { pageCache.clear(); throw new Error("new version deployed"); }
 
     if (push) {
       history.replaceState({ ...history.state, scroll: scrollY }, "");
@@ -233,6 +238,11 @@ async function bootPage(el) {
     else if (typeof ret === "function") ret(); // navigated away while booting
   } catch (err) {
     console.error(`page "${page}" failed`, err);
+    // Most likely a just-deployed update half-loaded (old cached script + new one). Refresh once to
+    // load a consistent version; the guard stops a reload loop if something is really broken.
+    const key = "cls.reloadedFor", mark = `${location.pathname}|${buildOf(document)}`;
+    let tried = null; try { tried = sessionStorage.getItem(key); } catch {}
+    if (tried !== mark) { try { sessionStorage.setItem(key, mark); } catch {} location.reload(); return; }
     el.querySelectorAll("[data-loading]").forEach(n => { n.textContent = "Live content is unavailable right now. Please refresh to try again."; });
   }
 }
