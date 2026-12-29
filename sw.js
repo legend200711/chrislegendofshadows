@@ -4,7 +4,7 @@
  * - Cross-origin APIs (Firebase, R2 audio, worker, embeds): never intercepted — audio range
  *   requests and realtime connections go straight to the network.
  * Bump VERSION on each deploy that changes the precache list. */
-const VERSION = "legends-v9";
+const VERSION = "legends-v10";
 const PRECACHE = [
   "./", "index.html", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html",
   "profile.html", "login.html", "404.html", "manifest.json",
@@ -38,7 +38,7 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
-  if (!sameOrigin && !FONT_HOSTS.includes(url.hostname)) return; // Firebase, R2, worker, embeds, tawk
+  if (!sameOrigin && !FONT_HOSTS.includes(url.hostname)) return; // Firebase, R2, worker, embeds
   if (req.headers.has("range")) return; // media range requests
   if (sameOrigin && url.pathname.endsWith("/sw.js")) return;
 

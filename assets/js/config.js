@@ -33,9 +33,6 @@ export const SOCIAL = [
   { id: "amazon", label: "Amazon Music", url: "https://music.amazon.com/search/Chris%20Legend%20of%20Shadows" },
 ];
 
-/* Live-chat widget (tawk.to) used for the Contact button. Loaded only on demand. */
-export const TAWK_SRC = "https://embed.tawk.to/6a3d7e9f94471a1d4dea3800/1js03d87e";
-
 export const CHAT_ROOMS = [
   { id: "LOBBY", label: "Lobby", desc: "Everyone, everything" },
   { id: "MUSIC", label: "Music", desc: "Tracks, feedback, vibes" },

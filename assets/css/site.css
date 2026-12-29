@@ -189,7 +189,6 @@ main { position: relative; z-index: 1; display: block; outline: none; min-height
 .chip:hover { color: #fff; border-color: rgba(30, 155, 255, .6); }
 .chip.active { color: #fff; border-color: var(--blue-bright); box-shadow: 0 0 14px rgba(30, 155, 255, .35); }
 .chip.active { background: rgba(20, 80, 200, .35); }
-.chip-accent { border-color: rgba(57, 255, 156, .45); color: var(--green); }
 .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--line-strong); color: var(--blue-bright); }
 .badge-green { border-color: rgba(57, 255, 156, .5); color: var(--green); }
 .badge-red { border-color: rgba(255, 77, 109, .5); color: #ff9fb2; }
@@ -268,7 +267,6 @@ label.label { display: block; font-size: .78rem; letter-spacing: .14em; text-tra
 .site-footer { position: relative; z-index: 1; margin-top: 40px; border-top: 1px solid var(--line); background: linear-gradient(180deg, transparent, rgba(2, 8, 24, .8)); }
 .footer-inner { width: min(1180px, 100% - 32px); margin: 0 auto; padding: 36px 0 20px; display: grid; gap: 24px; }
 .footer-title { font-family: var(--font-deco); font-size: 1.3rem; letter-spacing: .1em; color: #fff; text-shadow: var(--glow-blue); }
-.footer-social { display: flex; flex-wrap: wrap; gap: 8px; }
 .footer-base { width: min(1180px, 100% - 32px); margin: 0 auto; padding: 14px 0 22px; border-top: 1px solid rgba(64, 160, 255, .08); }
 .founder-link { color: var(--text-3, rgba(160, 180, 220, .45)); opacity: .5; font-size: 1rem; padding: 4px 8px; text-decoration: none; }
 .founder-link:hover, .founder-link:focus-visible { opacity: 1; color: var(--blue-bright); }
