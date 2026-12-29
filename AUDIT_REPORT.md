@@ -172,5 +172,5 @@ Screenshots (desktop and 390 px mobile for every page) are written to `tests/scr
 
 ### Not tested here (and why)
 - **The live Firebase project and the deployed Cloudflare Worker / R2.** This environment has no access to your accounts. Uploads were tested against a stub Worker in the browser tests and against a mocked R2 bucket in the Worker tests.
-- **The tawk.to live-chat widget** (third-party, blocked in tests), and the Spotify and YouTube embeds.
+- The Spotify and YouTube embeds (third-party, blocked in tests).
 - Real iOS Safari or Android devices. Mobile was tested with Chromium phone emulation.

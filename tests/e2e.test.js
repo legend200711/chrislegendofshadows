@@ -103,7 +103,7 @@ async function newPage({ mobile = false, label = "", noSW = false } = {}) {
     route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ ok: true, key, url: `https://media.test/${key}`, size: 100, mediaType: kind }) });
   });
   // Third-party pieces we don't load in tests
-  await ctx.route(/fonts\.(googleapis|gstatic)\.com|embed\.tawk\.to|youtube|spotify/, route => route.fulfill({ status: 200, body: "" }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com|youtube|spotify/, route => route.fulfill({ status: 200, body: "" }));
   const page = await ctx.newPage();
   page.on("console", m => { if (process.env.E2E_DEBUG && m.type() === "warning") console.log(`[${label}] WARN ${m.text()}`); if (m.type() === "error") consoleErrors.push(`[${label}] ${m.text()}`); });
   page.on("pageerror", e => consoleErrors.push(`[${label}] pageerror: ${e.message}`));
@@ -436,7 +436,7 @@ test("mobile: header nav (no hamburger), no horizontal overflow on any page, scr
   await page.goto(BASE + "/");
   assert.equal(await page.locator("#menuBtn, #drawer").count(), 0, "no hamburger menu");
   assert.equal(await page.locator("footer nav, footer a[target='_blank']").count(), 0, "footer has no page links or streaming chips");
-  assert.equal(await page.locator("footer button:has-text('Contact')").count(), 1, "footer keeps Contact");
+  assert.equal(await page.locator("footer button").count(), 0, "footer has no live chat / contact button");
   for (const href of ["index.html", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html"]) {
     const link = page.locator(`.nav-main a[href='${href}']`);
     assert.ok(await link.isVisible(), `${href} link visible on a phone`);

@@ -3,12 +3,10 @@ import { onLibrary } from "../library.js";
 import { db, ref, onValue } from "../firebase.js";
 import { h, icon, prefersReducedMotion } from "../util.js";
 import { SOCIAL, STATIC_GALLERY } from "../config.js";
-import { openLiveChat } from "../app.js";
 
 export function init(main) {
   main.querySelectorAll("#values li").forEach(li => li.insertAdjacentHTML("afterbegin", icon("bolt")));
   main.querySelector("#aboutSocial").replaceChildren(...SOCIAL.map(s => h("a", { class: "chip", href: s.url, target: "_blank", rel: "noopener" }, s.label)));
-  main.querySelector("#contactBtn").onclick = openLiveChat;
 
   // Typewriter — the full text is already in the HTML (SEO / no-JS); we re-type it for effect.
   const story = main.querySelector("#story");

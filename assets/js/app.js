@@ -7,7 +7,7 @@
  *  • Firebase-dependent modules load dynamically, so the site still renders if they fail. */
 import { h, $, $$, icon, toast, avatarSrc } from "./util.js";
 import { startFx } from "./fx.js";
-import { ARTIST, TAWK_SRC } from "./config.js";
+import { ARTIST } from "./config.js";
 
 const NAV = [
   { href: "index.html", label: "Home" },
@@ -65,10 +65,8 @@ function renderFooter() {
     h("div", { class: "footer-inner" },
       h("div", { class: "footer-brand" },
         h("div", { class: "footer-title" }, "Stay Legendary"),
-        h("p", { class: "muted small" }, "Cinematic dark-fantasy music forged in shadow and lightning.")),
+        h("p", { class: "muted small" }, "Cinematic dark-fantasy music forged in shadow and lightning."))),
       // Page links live in the header; streaming links are on Home, About and Music.
-      h("div", { class: "footer-social" },
-        h("button", { class: "chip chip-accent", type: "button", onclick: openLiveChat }, "Contact"))),
     h("div", { class: "footer-base small muted row between center" }, h("span", {}, `© ${new Date().getFullYear()} ${ARTIST}. All rights reserved.`),
       h("a", { class: "founder-link", href: "login.html?next=music-library-admin.html", title: "Founder sign in", "aria-label": "Founder sign in" }, "☽")));
 }
@@ -95,20 +93,6 @@ function renderAccount(s) {
   menu.addEventListener("click", () => { menu.hidden = true; });
   slot.append(trigger, menu);
 }
-
-/* ───────────────────────── Live chat (contact) ───────────────────────── */
-export function openLiveChat() {
-  if (window.Tawk_API?.maximize) { window.Tawk_API.maximize(); return; }
-  window.Tawk_API = window.Tawk_API || {};
-  window.Tawk_API.onLoad = () => window.Tawk_API.maximize();
-  if (!document.getElementById("tawkScript")) {
-    toast("Opening live chat…", "info", 2000);
-    const s = h("script", { id: "tawkScript", src: TAWK_SRC, async: true, charset: "UTF-8", crossorigin: "*" });
-    s.onerror = () => toast("Live chat couldn't load. Please try again later.", "error");
-    document.body.append(s);
-  }
-}
-window.openLiveChat = openLiveChat;
 
 /* ───────────────────────── Router ───────────────────────── */
 const pageCache = new Map();
