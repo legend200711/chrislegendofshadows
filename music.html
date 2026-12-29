@@ -5,7 +5,7 @@
 <meta name="build" content="dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Music · Chris Legend of Shadows</title>
-<meta name="description" content="Stream the full Chris Legend of Shadows library — search, favorites, playlists and recently played.">
+<meta name="description" content="Play, search and queue the full Chris Legend of Shadows library — favorites, playlists and recently played, all on one page.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com https://*.firebasedatabase.app http://127.0.0.1:9000; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.gstatic.com https://*.workers.dev http://127.0.0.1:9000 ws://127.0.0.1:9000 http://127.0.0.1:9099; frame-src https://*.firebaseio.com https://*.firebasedatabase.app http://127.0.0.1:9000 https://www.youtube-nocookie.com https://www.youtube.com https://open.spotify.com https://bue12-f6a1f.firebaseapp.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#010309">
@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-title" content="Legend of Shadows">
 <meta property="og:site_name" content="Chris Legend of Shadows">
 <meta property="og:title" content="Music · Chris Legend of Shadows">
-<meta property="og:description" content="Stream the full Chris Legend of Shadows library — search, favorites, playlists and recently played.">
+<meta property="og:description" content="Play, search and queue the full Chris Legend of Shadows library — favorites, playlists and recently played, all on one page.">
 <meta property="og:url" content="https://chrislegendofshadows.com/music.html">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://chrislegendofshadows.com/assets/img/og-image.jpg">
@@ -37,15 +37,21 @@
 <header id="siteHeader" class="site-header"></header>
 <main id="app" data-page="music" tabindex="-1">
 <div class="container">
-  <header class="page-head"><p class="eyebrow">Shadow Music Hub</p><h1 class="gradient-text">Music</h1><p class="muted">The complete library. Search, favorite, build playlists — playback keeps going while you explore the site.</p></header>
-  <div class="tabs" role="tablist" aria-label="Library views" id="musicTabs">
-    <button class="chip active" role="tab" aria-selected="true" data-tab="all">All tracks</button>
-    <button class="chip" role="tab" aria-selected="false" data-tab="favorites">Favorites</button>
-    <button class="chip" role="tab" aria-selected="false" data-tab="recent">Recently played</button>
-    <button class="chip" role="tab" aria-selected="false" data-tab="playlists">Playlists</button>
-    <button class="chip" role="tab" aria-selected="false" data-tab="stream">Streaming</button>
+  <header class="page-head"><p class="eyebrow">Shadow Music Hub</p><h1 class="gradient-text">Music</h1><p class="muted">Player and library in one place. Playback keeps going while you explore the site.</p></header>
+  <div class="music-layout">
+    <div id="player"><p class="muted" data-loading>Loading player…</p></div>
+    <div class="music-main">
+      <div class="tabs" role="tablist" aria-label="Library views" id="musicTabs">
+        <button class="chip active" role="tab" aria-selected="true" data-tab="all">All tracks</button>
+        <button class="chip" role="tab" aria-selected="false" data-tab="queue">Up next</button>
+        <button class="chip" role="tab" aria-selected="false" data-tab="favorites">Favorites</button>
+        <button class="chip" role="tab" aria-selected="false" data-tab="recent">Recently played</button>
+        <button class="chip" role="tab" aria-selected="false" data-tab="playlists">Playlists</button>
+        <button class="chip" role="tab" aria-selected="false" data-tab="stream">Streaming</button>
+      </div>
+      <div id="musicView" class="glass card"><p class="muted" data-loading>Summoning the library…</p></div>
+    </div>
   </div>
-  <div id="musicView" class="glass card" style="margin-top:14px"><p class="muted" data-loading>Summoning the library…</p></div>
 </div>
 </main>
 <footer id="siteFooter" class="site-footer"></footer>

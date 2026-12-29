@@ -7,7 +7,7 @@
 │               CHRIS LEGEND OF SHADOWS            │
 │                                                   │
 │  Public Website ──────── reads ──────────────>   │
-│    music-player.html      Firebase /music         │
+│    music.html             Firebase /music         │
 │    gallery.html           Firebase /gallery       │
 │    gallery.html           Firebase /comments      │
 │                                                   │

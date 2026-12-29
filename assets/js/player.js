@@ -227,7 +227,7 @@ onLibrary(() => { const t = currentTrack(); if (t) { updateMediaSession(t); emit
 
 /* ═══════════════════ Mini player UI ═══════════════════ */
 const ticks = new Set();
-/** Register a per-timeupdate renderer (used by the full player page). */
+/** Register a per-timeupdate renderer (used by the big player on the Music page). */
 export function onTick(fn) { ticks.add(fn); return () => ticks.delete(fn); }
 function tick() { for (const fn of ticks) fn(audio); }
 
@@ -236,7 +236,7 @@ export function mountMiniPlayer(root) {
   root.setAttribute("aria-label", "Music player");
   root.innerHTML = `
     <div class="mp-progress" aria-hidden="true"><span class="mp-progress-fill"></span></div>
-    <a class="mp-track" href="music-player.html" aria-label="Open full player">
+    <a class="mp-track" href="music.html#player" aria-label="Open full player">
       <img class="mp-art" alt="" width="48" height="48" src="${DEFAULT_ART}">
       <span class="mp-meta"><span class="mp-title">Nothing playing</span><span class="mp-artist">${ARTIST}</span></span>
     </a>

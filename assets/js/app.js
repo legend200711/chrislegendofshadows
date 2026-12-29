@@ -13,7 +13,6 @@ const NAV = [
   { href: "index.html", label: "Home" },
   { href: "about.html", label: "About" },
   { href: "music.html", label: "Music" },
-  { href: "music-player.html", label: "Player" },
   { href: "gallery.html", label: "Gallery" },
   { href: "chat.html", label: "Chat" },
 ];
@@ -50,7 +49,7 @@ function renderHeader() {
 
 function markActive() {
   const cur = pageFile();
-  const alias = { "chat room.html": "chat.html" }[cur] || cur;
+  const alias = { "chat room.html": "chat.html", "music-player.html": "music.html" }[cur] || cur;
   $$("[data-nav]").forEach(a => {
     const on = a.dataset.nav === alias;
     a.classList.toggle("active", on);
