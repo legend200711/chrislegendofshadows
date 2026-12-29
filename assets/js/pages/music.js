@@ -1,18 +1,21 @@
-/* Music hub: library with search/sort/album filter, favorites, recently played, playlists, streaming embeds. */
+/* Music page: the big player, plus the library with search/sort/album filter, favorites, recently played, playlists, streaming embeds. */
 import { library, onLibrary, searchTracks, getTrack, defaultSort } from "../library.js";
 import { playQueue } from "../player.js";
 import { onUserlib, userlib, recentKeys, clearRecent, playlistList, createPlaylist, renamePlaylist,
   deletePlaylist, setPlaylistTracks } from "../userlib.js";
 import { onSession } from "../auth.js";
 import { renderTrackList } from "../tracks-ui.js";
-import { h, icon, debounce, dialog, toast } from "../util.js";
+import { h, icon, debounce, dialog, toast, prefersReducedMotion } from "../util.js";
+import { mountNowPlaying, mountQueue } from "../now-playing.js";
 import { SOCIAL } from "../config.js";
 
-const TABS = ["all", "favorites", "recent", "playlists", "stream"];
+const TABS = ["all", "queue", "favorites", "recent", "playlists", "stream"];
 
 export function init(main) {
   const view = main.querySelector("#musicView");
   const tabs = main.querySelector("#musicTabs");
+  const player = main.querySelector("#player");
+  const offPlayer = mountNowPlaying(player);
   let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "all";
   let q = "", sort = "default", album = "";
   let listCleanup = () => {};
@@ -82,6 +85,8 @@ export function init(main) {
     renderListOnly();
     refreshAll = () => { fillAlbums(); renderListOnly(); };
   }
+
+  function renderQueue() { listCleanup = mountQueue(view); }
 
   function renderFavorites() {
     const list = Object.entries(userlib.favorites).sort((a, b) => b[1] - a[1]).map(([k]) => getTrack(k)).filter(Boolean);
@@ -158,12 +163,20 @@ export function init(main) {
     if (tab === "all" && refreshAll && view.isConnected) { refreshAll(); return; }
     listCleanup(); listCleanup = () => {}; refreshAll = null;
     if (!library.loaded && !library.tracks.length && tab !== "stream" && tab !== "playlists") return;
-    ({ all: renderAll, favorites: renderFavorites, recent: renderRecent, playlists: renderPlaylists, stream: renderStream })[tab]();
+    ({ all: renderAll, queue: renderQueue, favorites: renderFavorites, recent: renderRecent, playlists: renderPlaylists, stream: renderStream })[tab]();
   }
 
-  const offLib = onLibrary(() => (refreshAll ? refreshAll() : render()));
-  const offU = onUserlib(debounce(() => { if (tab !== "all" && tab !== "stream") render(); }, 50));
-  const offS = onSession(s => { const v = !!s.user && !s.user.isAnonymous; if (v !== signedIn) { signedIn = v; if (tab !== "all") render(); } });
+  const offLib = onLibrary(() => { if (refreshAll) refreshAll(); else if (tab !== "queue" || !view.querySelector(".q-list")) render(); });
+  const offU = onUserlib(debounce(() => { if (tab !== "all" && tab !== "queue" && tab !== "stream") render(); }, 50));
+  const offS = onSession(s => { const v = !!s.user && !s.user.isAnonymous; if (v !== signedIn) { signedIn = v; if (tab !== "all" && tab !== "queue") render(); } });
   setTab(tab);
-  return () => { offLib(); offU(); offS(); listCleanup(); };
+
+  // Tapping the mini player while already here scrolls up to the big player.
+  const toPlayer = e => {
+    if (!e.target.closest?.(".mp-track") || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    player.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+  document.addEventListener("click", toPlayer, true);
+  return () => { document.removeEventListener("click", toPlayer, true); offPlayer(); offLib(); offU(); offS(); listCleanup(); };
 }

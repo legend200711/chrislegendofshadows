@@ -4,15 +4,15 @@
  * - Cross-origin APIs (Firebase, R2 audio, worker, embeds): never intercepted — audio range
  *   requests and realtime connections go straight to the network.
  * Bump VERSION on each deploy that changes the precache list. */
-const VERSION = "legends-v10";
+const VERSION = "legends-v11";
 const PRECACHE = [
-  "./", "index.html", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html",
+  "./", "index.html", "about.html", "music.html", "gallery.html", "chat.html",
   "profile.html", "login.html", "404.html", "manifest.json",
   "assets/css/site.css",
   "assets/js/app.js", "assets/js/util.js", "assets/js/fx.js", "assets/js/config.js",
   "assets/js/firebase.js", "assets/js/auth.js", "assets/js/library.js", "assets/js/userlib.js",
-  "assets/js/player.js", "assets/js/tracks-ui.js", "assets/js/comments.js", "assets/js/media.js",
-  "assets/js/pages/home.js", "assets/js/pages/about.js", "assets/js/pages/music.js", "assets/js/pages/player.js",
+  "assets/js/player.js", "assets/js/now-playing.js", "assets/js/tracks-ui.js", "assets/js/comments.js", "assets/js/media.js",
+  "assets/js/pages/home.js", "assets/js/pages/about.js", "assets/js/pages/music.js",
   "assets/js/pages/gallery.js", "assets/js/pages/chat.js", "assets/js/pages/profile.js", "assets/js/pages/login.js",
   "assets/img/wolf-600.webp", "assets/icons/icon-192.png", "assets/icons/icon-32.png",
 ];

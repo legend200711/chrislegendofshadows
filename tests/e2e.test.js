@@ -201,7 +201,7 @@ test("music library: search, favorites, playlists, recently played (guest, local
   await page.waitForSelector(".playlist-card .trow:has-text('Stay Legendary')");
   // play from playlist → recently played
   await page.click(".playlist-card .trow-main");
-  await page.waitForSelector(".mp-play[aria-label=Pause]");
+  await page.waitForSelector(".b-play[aria-label=Pause]");
   await page.click("[data-tab=recent]");
   await page.waitForSelector(".trow:has-text('Stay Legendary')");
   assert.equal(await page.getAttribute("#musicTabs .chip.active", "data-tab"), "recent", "active tab follows the view");
@@ -209,9 +209,12 @@ test("music library: search, favorites, playlists, recently played (guest, local
   await page.context().close();
 });
 
-test("full player: shuffle, repeat, queue, seek", async () => {
+test("music page player: shuffle, repeat, queue, seek, mini player hand-off", async () => {
   const page = await newPage({ label: "player" });
-  await page.goto(BASE + "/music-player.html");
+  await page.goto(BASE + "/music-player.html"); // old address of the separate player page
+  await page.waitForURL(/\/music\.html$/);
+  await page.waitForSelector(".trow");
+  await page.click("[data-tab=queue]");
   await page.waitForSelector(".q-list .empty button");
   await page.click(".q-list .empty button");
   await page.waitForSelector(".b-play[aria-label=Pause]");
@@ -227,7 +230,24 @@ test("full player: shuffle, repeat, queue, seek", async () => {
   const box = await page.locator(".seek-bar").boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForFunction(() => parseInt(document.querySelector(".t-cur").textContent.split(":")[1]) >= 10);
+  // the mini player only shows when the big controls are not on screen
+  assert.equal(await page.locator(".mini-player").isVisible(), false, "no duplicate controls");
   await page.screenshot({ path: join(SHOTS, "player-desktop.png") });
+  await page.setViewportSize({ width: 390, height: 420 });
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForSelector(".mini-player", { state: "visible" });
+  await page.click(".mp-track");
+  await page.waitForSelector(".mini-player", { state: "hidden" });
+  assert.ok(await page.locator(".now-controls").isVisible());
+  assert.equal(await page.getAttribute("#musicTabs .chip.active", "data-tab"), "queue", "tab is kept");
+  // from another page, the mini player opens the Music page with the music still going
+  await page.evaluate(() => { window.__noReload = true; });
+  await page.click(".nav-main a[href='gallery.html']");
+  await page.waitForSelector(".mini-player", { state: "visible" });
+  await page.click(".mp-track");
+  await page.waitForSelector(".now-title");
+  assert.equal(await page.evaluate(() => window.__noReload), true);
+  assert.equal(await page.getAttribute(".b-play", "aria-label"), "Pause", "still playing");
   await page.context().close();
 });
 
@@ -425,7 +445,7 @@ test("Founder dashboard: gated, upload, edit, moderation, ban", async () => {
 
 test("mobile: header nav (no hamburger), no horizontal overflow on any page, screenshots", async () => {
   const page = await newPage({ mobile: true, label: "mobile" });
-  for (const p of ["", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html", "login.html", "profile.html", "404.html"]) {
+  for (const p of ["", "about.html", "music.html", "gallery.html", "chat.html", "login.html", "profile.html", "404.html"]) {
     await page.goto(`${BASE}/${p}`);
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(400);
@@ -437,7 +457,7 @@ test("mobile: header nav (no hamburger), no horizontal overflow on any page, scr
   assert.equal(await page.locator("#menuBtn, #drawer").count(), 0, "no hamburger menu");
   assert.equal(await page.locator("footer nav, footer a[target='_blank']").count(), 0, "footer has no page links or streaming chips");
   assert.equal(await page.locator("footer button").count(), 0, "footer has no live chat / contact button");
-  for (const href of ["index.html", "about.html", "music.html", "music-player.html", "gallery.html", "chat.html"]) {
+  for (const href of ["index.html", "about.html", "music.html", "gallery.html", "chat.html"]) {
     const link = page.locator(`.nav-main a[href='${href}']`);
     assert.ok(await link.isVisible(), `${href} link visible on a phone`);
     const box = await link.boundingBox();

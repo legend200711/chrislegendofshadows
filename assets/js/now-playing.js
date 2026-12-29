@@ -1,14 +1,14 @@
-/* Full "Now Playing" page: large artwork, seek bar with buffering, all controls, queue management. */
+/* The big player and the "Up next" queue, both shown on the Music page. */
 import { player, onPlayer, onTick, audioElement as audio, currentTrack, toggle, next, prev, seek,
-  setVolume, toggleMute, toggleShuffle, cycleRepeat, playQueue, jumpTo, removeFromQueue } from "../player.js";
-import { library, onLibrary, getTrack } from "../library.js";
-import { isFavorite, toggleFavorite, onUserlib } from "../userlib.js";
-import { chooseAndAdd } from "../tracks-ui.js";
-import { h, icon, fmtTime, safeUrl } from "../util.js";
-import { DEFAULT_ART, ARTIST } from "../config.js";
+  setVolume, toggleMute, toggleShuffle, cycleRepeat, playQueue, jumpTo, removeFromQueue } from "./player.js";
+import { library, onLibrary, getTrack } from "./library.js";
+import { isFavorite, toggleFavorite, onUserlib } from "./userlib.js";
+import { chooseAndAdd } from "./tracks-ui.js";
+import { h, icon, fmtTime, safeUrl } from "./util.js";
+import { DEFAULT_ART, ARTIST } from "./config.js";
 
-export function init(main) {
-  const root = main.querySelector("#nowPlaying");
+/** Large artwork, seek bar with buffering and all controls. Returns a cleanup function. */
+export function mountNowPlaying(root) {
   root.innerHTML = `
     <section class="glass card-glow now-card" aria-label="Now playing">
       <div class="now-art-wrap paused"><img class="now-art" alt="" src="${DEFAULT_ART}" width="340" height="340"></div>
@@ -34,11 +34,7 @@ export function init(main) {
         <div class="now-vol"><button class="icon-btn b-mute" aria-label="Mute">${icon("volume")}</button>
           <input class="range b-vol" type="range" min="0" max="100" aria-label="Volume"></div>
       </div>
-      <p class="muted tiny">Shortcuts: Space play/pause · Shift+←/→ prev/next · M mute</p>
-    </section>
-    <section class="glass card" aria-label="Queue">
-      <div class="row between center gap"><h2 style="margin:0">Up next</h2><span class="muted small q-count"></span></div>
-      <ol class="tracklist q-list" style="margin-top:10px"></ol>
+      <p class="muted tiny now-keys">Shortcuts: Space play/pause · Shift+←/→ prev/next · M mute</p>
     </section>`;
   const $ = s => root.querySelector(s);
   $(".b-play").onclick = toggle; $(".b-prev").onclick = prev; $(".b-next").onclick = () => next();
@@ -98,24 +94,37 @@ export function init(main) {
     $(".b-fav").setAttribute("aria-label", fav ? "Remove from favorites" : "Add to favorites");
     const err = $(".player-error"); err.hidden = player.status !== "error"; err.textContent = player.error || "";
     renderTime();
-    renderQueue();
   }
 
+  const offs = [onPlayer(render), onUserlib(render), onLibrary(render), onTick(renderTime)];
+
+  // The mini player repeats these controls, so hide it while the big ones are on screen.
+  const io = new IntersectionObserver(es => document.body.classList.toggle("big-player-visible", es.at(-1).isIntersecting), { threshold: .5 });
+  io.observe($(".now-controls"));
+
+  return () => { offs.forEach(f => f()); io.disconnect(); document.body.classList.remove("big-player-visible"); };
+}
+
+/** The queue: jump to a track or remove it. Returns a cleanup function. */
+export function mountQueue(root) {
+  const count = h("span", { class: "muted small q-count" });
+  const list = h("ol", { class: "tracklist q-list" });
+  root.replaceChildren(h("div", { class: "q-head" }, h("h2", { style: { margin: 0 } }, "Up next"), count), list);
+
   let lastQueueSig = "";
-  function renderQueue() {
-    const list = $(".q-list");
+  function render() {
     const sig = player.queue.join() + "|" + player.index + "|" + library.tracks.length;
     if (sig === lastQueueSig) return;
     lastQueueSig = sig;
     list.innerHTML = "";
     if (!player.queue.length) {
       const all = library.tracks;
-      $(".q-count").textContent = "";
+      count.textContent = "";
       list.append(h("li", { class: "empty" }, all.length ? "The queue is empty." : "No tracks yet.", " ",
         all.length ? h("button", { class: "btn btn-sm btn-primary", type: "button", onclick: () => playQueue(all.map(t => t.key), 0, "library") }, "Play the full library") : null));
       return;
     }
-    $(".q-count").textContent = `${player.queue.length} in queue`;
+    count.textContent = `${player.queue.length} in queue`;
     player.queue.forEach((key, i) => {
       const t = getTrack(key); if (!t) return;
       const cur = i === player.index;
@@ -132,6 +141,6 @@ export function init(main) {
     if (cur) list.scrollTop = Math.max(0, cur.offsetTop - 60);
   }
 
-  const offs = [onPlayer(render), onUserlib(render), onLibrary(render), onTick(renderTime)];
+  const offs = [onPlayer(render), onLibrary(render)];
   return () => offs.forEach(f => f());
 }

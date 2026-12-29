@@ -53,7 +53,8 @@ Deployment and the steps that need your Firebase or Cloudflare account are in **
 - **Single Firebase instance** (`assets/js/firebase.js`), configured once in `assets/js/config.js`.
 - **CSP on every page**. No inline scripts, and all user text is rendered as text, never as HTML.
 
-### Music system (`player.js`, `library.js`, `userlib.js`, `pages/music.js`, `pages/player.js`)
+### Music system (`player.js`, `library.js`, `userlib.js`, `now-playing.js`, `pages/music.js`)
+- **One Music page** (`music.html`) holds the big player, the library and the queue (the "Up next" tab). The old `music-player.html` address redirects there.
 - Persistent playback across navigation. Play/pause, next/previous, seek (click or drag, with a buffered indicator), volume and mute.
 - Shuffle (keeps the original order so it can be undone) and repeat (off, all, one).
 - The queue can be viewed, reordered by jumping to a track, added to and removed from.
